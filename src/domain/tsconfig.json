@@ -1,0 +1,15 @@
+// The domain: the code table, turning text into Morse and back, the timing of the signals, and reading marks and tones
+// into Morse. ES2023 only — no DOM, no package, no other layer. Sound, files and the microphone come in through ports.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "lib": ["ES2023"],
+    "types": [],
+    "rootDir": ".",
+    "declarationDir": "../../build/tsc/domain",
+    "tsBuildInfoFile": "../../build/tsc/domain.tsbuildinfo"
+  },
+  "include": ["**/*.ts"]
+}
