@@ -1,6 +1,7 @@
 // The translator as a whole: the user's choices, the two boxes, playing, and the ways Morse comes in — keys, the
 // telegraph key, a recording, the microphone — one shown at a time; and its two sections, translating and the
-// explanations, which show a page for each language Morse is read back in.
+// explanations, which show a page for each language Morse is read back in. What the user does is counted here, for a
+// page that wants to know (events.ts) — what is typed, keyed or slid once it rests.
 
 import {
     isCodebookLanguage,
@@ -11,7 +12,18 @@ import {
     type MorseLanguageId,
 } from "$domain";
 import { BoxesModel } from "./boxes-model";
-import { ChoicesModel, type Choices } from "./choices";
+import { ChoicesModel, setsSpeed, type Choices } from "./choices";
+import {
+    COUNT_AFTER,
+    Counter,
+    LANGUAGE_TAGS,
+    snakeCase,
+    type LanguageTag,
+    type SettingName,
+    type SpeedName,
+    type TabId,
+    type TranslatorEvent,
+} from "./events";
 import { KeyModel } from "./key-model";
 import { morseLanguageOf, pickLocale, type Locale } from "./language";
 import { MicrophoneModel } from "./microphone-model";
@@ -33,6 +45,20 @@ export const SECTIONS: readonly Section[] = ["translate", "explain"];
  * mode, and comes back from it a moment after — sound played meanwhile grows faint and loud again as it changes.
  */
 export const HEADSET_RETURNS = 1500;
+
+/** The choices counted as they change, and the speeds counted once they rest — by the names they are counted under. */
+const SETTINGS: readonly (readonly [keyof Choices, SettingName])[] = [
+    ["layout", "layout"],
+    ["keys", "keys"],
+    ["notation", "notation"],
+    ["keySpeed", "key_speed"],
+    ["listenSpeed", "listen_speed"],
+];
+const SPEEDS: readonly (readonly ["wpm" | "keyWpm" | "listenWpm", SpeedName])[] = [
+    ["wpm", "play_wpm"],
+    ["keyWpm", "key_wpm"],
+    ["listenWpm", "listen_wpm"],
+];
 
 export interface SectionView {
     readonly section: Section;
@@ -69,6 +95,12 @@ export class ToolModel<F> {
     /** When the microphone last closed, in the timers' ms; null when it has not been open. */
     #microphoneClosed: number | null = null;
     readonly #stopChoosing: () => void;
+    readonly #counter = new Counter();
+    readonly #count = (event: TranslatorEvent): void => this.#counter.send(event);
+    /** What is waiting to be counted once it rests, by what it is: each new edit starts its wait again. */
+    readonly #resting = new Map<string, () => void>();
+    /** The last writing counted — its box, language and content, kept here only — so the same is not counted twice. */
+    #translated = "";
 
     constructor(ports: ToolPorts<F>) {
         const choices = this.choices.view;
@@ -78,21 +110,55 @@ export class ToolModel<F> {
         this.boxes = new BoxesModel(choices.notation);
         this.player = new PlayerModel(ports.sound, ports.downloads);
         this.key = new KeyModel(ports.sound, ports.timers, this.boxes, keySpeedOf(choices));
-        this.recording = new RecordingModel(ports.files, this.boxes);
-        this.microphone = new MicrophoneModel(ports.microphone, this.boxes, listenSpeedOf(choices));
+        this.recording = new RecordingModel(ports.files, this.boxes, this.#count);
+        this.microphone = new MicrophoneModel(ports.microphone, this.boxes, listenSpeedOf(choices), this.#count);
         let before = choices;
         this.#stopChoosing = this.choices.subscribe((now) => {
             if (now.notation !== before.notation) this.boxes.useNotation(now.notation);
-            if (now.keySpeed !== before.keySpeed || (now.keySpeed === "fixed" && now.keyWpm !== before.keyWpm)) {
+            if (now.keySpeed !== before.keySpeed || (setsSpeed(now.keySpeed) && now.keyWpm !== before.keyWpm)) {
                 this.key.useSpeed(keySpeedOf(now));
             }
             if (
                 now.listenSpeed !== before.listenSpeed ||
-                (now.listenSpeed === "fixed" && now.listenWpm !== before.listenWpm)
+                (setsSpeed(now.listenSpeed) && now.listenWpm !== before.listenWpm)
             ) {
                 this.microphone.useSpeed(listenSpeedOf(now));
             }
+            for (const [key, setting] of SETTINGS) {
+                if (now[key] !== before[key])
+                    this.#count({ type: "setting", setting, value: snakeCase(String(now[key])) });
+            }
+            for (const [key, setting] of SPEEDS) {
+                if (now[key] !== before[key])
+                    this.#afterRest(setting, () =>
+                        this.#count({ type: "setting", setting, wpm: this.choices.view[key] }),
+                    );
+            }
             before = now;
+        });
+        this.boxes.onEdit((edit) => {
+            if (edit.kind === "language")
+                this.#count({ type: "language", language: this.#languageTag(), how: edit.how });
+            else if (edit.kind === "keys")
+                this.#afterRest("keys", () =>
+                    this.#count({ type: "input", way: "keys", language: this.#languageTag() }),
+                );
+            else {
+                const writing = this.#writing();
+                this.#afterRest("translate", () => this.#countWriting(writing));
+            }
+        });
+        // A mark keyed on the telegraph key: counted with the speed it read, once the key rests.
+        let down = false;
+        let keyWpm = 0;
+        this.key.subscribe((view) => {
+            keyWpm = Math.round(view.wpm);
+            if (down && !view.down) {
+                this.#afterRest("telegraph_key", () =>
+                    this.#count({ type: "input", way: "telegraph_key", language: this.#languageTag(), wpm: keyWpm }),
+                );
+            }
+            down = view.down;
         });
         // When the microphone closes, after it was open.
         let open = false;
@@ -136,6 +202,7 @@ export class ToolModel<F> {
         if (way === this.#way.view) return;
         if (this.#way.view === "microphone") this.microphone.stop();
         this.#way.set(way);
+        this.#count({ type: "tab", tab: snakeCase(way) as TabId });
     }
 
     /** The section shown, and the explanations' page. */
@@ -150,12 +217,18 @@ export class ToolModel<F> {
     chooseSection(section: Section): void {
         const now = this.#section.view;
         if (section === now.section) return;
-        if (section === "explain") this.explain(this.boxes.view.language);
+        if (section === "explain") this.#open(this.boxes.view.language);
         else this.#section.set({ ...now, section });
+        this.#count({ type: "tab", tab: section });
     }
 
-    /** Shows the explanations' page on `language`. */
-    explain(language: MorseLanguageId): void {
+    /** Shows the explanations' page on `language`, chosen from their list or from the basis line by the language. */
+    explain(language: MorseLanguageId, from: "list" | "basis" = "list"): void {
+        this.#open(language);
+        this.#count({ type: "explain", language: LANGUAGE_TAGS[language], from });
+    }
+
+    #open(language: MorseLanguageId): void {
         const now = this.#section.view;
         if (now.section === "translate") {
             this.player.stop();
@@ -172,7 +245,10 @@ export class ToolModel<F> {
     play(): PlayResult {
         if (this.microphone.listening) this.microphone.stop();
         const since = this.#microphoneClosed === null ? Infinity : this.#timers.now() - this.#microphoneClosed;
-        return this.player.play(this.boxes.view.morse, this.choices.view.wpm, Math.max(0, HEADSET_RETURNS - since));
+        const { wpm } = this.choices.view;
+        const result = this.player.play(this.boxes.view.morse, wpm, Math.max(0, HEADSET_RETURNS - since));
+        if (result !== "nothing") this.#count({ type: "play", wpm, result });
+        return result;
     }
 
     /** Starts the microphone, after stopping what plays — which it would hear. Call it inside the press. */
@@ -183,7 +259,16 @@ export class ToolModel<F> {
 
     /** Saves the Morse box as a sound file, at the playing speed chosen. Call it inside the press. */
     download(): DownloadResult {
-        return this.player.download(this.boxes.view.morse, this.choices.view.wpm);
+        const { wpm } = this.choices.view;
+        const result = this.player.download(this.boxes.view.morse, wpm);
+        if (result !== "nothing")
+            this.#count({ type: "download", wpm, result: result === "saved" ? "saved" : "failed", format: "wav" });
+        return result;
+    }
+
+    /** `run` with each thing the user does, as counted (events.ts), until the returned function is called. */
+    onEvent(run: (event: TranslatorEvent) => void): () => void {
+        return this.#counter.onEvent(run);
     }
 
     /**
@@ -199,8 +284,52 @@ export class ToolModel<F> {
         return source.watch((reading) => take(pickLocale(reading)));
     }
 
+    /** Runs `run` once what `what` names has rested — each call starts the wait again. */
+    #afterRest(what: string, run: () => void): void {
+        this.#resting.get(what)?.();
+        this.#resting.set(
+            what,
+            this.#timers.after(COUNT_AFTER, () => {
+                this.#resting.delete(what);
+                run();
+            }),
+        );
+    }
+
+    #languageTag(): LanguageTag {
+        return LANGUAGE_TAGS[this.boxes.view.language];
+    }
+
+    /**
+     * What a box written in by hand holds now, to count once it rests — as it was then, whatever comes after: null for
+     * an empty box. `seen` is kept here only, so the same is not counted twice.
+     */
+    #writing(): { readonly seen: string; readonly event: TranslatorEvent } | null {
+        const view = this.boxes.view;
+        const written = view.source === "text" ? view.text : view.morse;
+        if (written.trim() === "") return null;
+        return {
+            seen: `${view.source}\n${view.language}\n${written}`,
+            event: {
+                type: "translate",
+                direction: view.source === "text" ? "encode" : "decode",
+                language: this.#languageTag(),
+                result: this.boxes.unknown > 0 ? "unknown" : "ok",
+            },
+        };
+    }
+
+    #countWriting(writing: { readonly seen: string; readonly event: TranslatorEvent } | null): void {
+        if (writing === null || writing.seen === this.#translated) return;
+        this.#translated = writing.seen;
+        this.#count(writing.event);
+    }
+
     dispose(): void {
         this.#disposed = true;
+        this.#counter.clear();
+        for (const stop of this.#resting.values()) stop();
+        this.#resting.clear();
         this.#stopChoosing();
         this.player.clear();
         this.key.clear();
@@ -216,10 +345,10 @@ export class ToolModel<F> {
 }
 
 function keySpeedOf(choices: Choices): KeySpeed {
-    return choices.keySpeed === "auto" ? { kind: "auto" } : { kind: "fixed", wpm: choices.keyWpm };
+    return setsSpeed(choices.keySpeed) ? { kind: "fixed", wpm: choices.keyWpm } : { kind: "auto" };
 }
 
 /** The speed the microphone reads at, as chosen. */
 function listenSpeedOf(choices: Choices): KeySpeed {
-    return choices.listenSpeed === "auto" ? { kind: "auto" } : { kind: "fixed", wpm: choices.listenWpm };
+    return setsSpeed(choices.listenSpeed) ? { kind: "fixed", wpm: choices.listenWpm } : { kind: "auto" };
 }

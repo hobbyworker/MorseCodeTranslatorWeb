@@ -6,6 +6,7 @@
 export { ARABIC, ARABIC_FIGURES, ARABIC_SENT_AS, spellArabic } from "./arabic";
 export { CHARACTERS, FIGURES, LETTERS, MARKS, READINGS, SAME_CHARACTERS, SIGNALS, type Code } from "./code-table";
 export {
+    cellCharacter,
     cellNumber,
     CHINESE_MARKS,
     codebookOf,
@@ -71,6 +72,7 @@ export {
     parseMorse,
     removeLast,
     renotate,
+    shiftSignals,
     tableAtEnd,
     type Decoded,
     type Encoded,
@@ -96,7 +98,7 @@ export {
 } from "./thai";
 export { dotLength, PARIS, speedOf, timeline, type Timeline, type Tone } from "./timing";
 export { spellVietnamese, VIETNAMESE_LETTERS, VIETNAMESE_TONES } from "./vietnamese";
-export { drawTones, TONE_EDGE, TONE_VOLUME, WAVE_NAME, WAVE_QUIET, WAVE_RATE, WAVE_TYPE, waveFile } from "./wave";
+export { drawTones, TONE_EDGE, TONE_VOLUME, WAVE_QUIET, WAVE_RATE } from "./wave";
 export {
     findTone,
     readRecording,

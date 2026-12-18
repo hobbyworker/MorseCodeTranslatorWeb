@@ -1,7 +1,9 @@
 // What the interface and the composition root use of the presentation: the models, the ports the data layer fills, the
 // locales — and the domain's values the interface names.
 
-export { BoxesModel, UNKNOWN_MARK, type BoxesView } from "./boxes-model";
+export { keyBoard, type CharacterKey, type KeyBoard, type KeyRow, type ShiftKey, type ShiftTo } from "./key-board";
+export { BOOK_COLUMNS, bookThousands, type BookHundred, type BookRow, type BookThousand } from "./codebook-pages";
+export { BoxesModel, UNKNOWN_MARK, type BoxesEdit, type BoxesView } from "./boxes-model";
 export {
     chartGroup,
     chartOf,
@@ -17,6 +19,7 @@ export {
     DEFAULT_CHOICES,
     KEY_PADS,
     KEY_SPEEDS,
+    setsSpeed,
     LAYOUT_SHAPES,
     LAYOUTS,
     NOTATION_IDS,
@@ -26,6 +29,16 @@ export {
     type KeySpeedChoice,
     type Layout,
 } from "./choices";
+export {
+    COUNT_AFTER,
+    LANGUAGE_TAGS,
+    type LanguageTag,
+    type RecordingFormat,
+    type SettingName,
+    type SpeedName,
+    type TabId,
+    type TranslatorEvent,
+} from "./events";
 export { KEY_START_WPM, KeyModel, type KeyView } from "./key-model";
 export {
     intlLocale,
@@ -65,15 +78,8 @@ export {
     type ToolPorts,
 } from "./tool-model";
 export {
-    cellNumber,
-    CHARACTERS,
-    EMPTY_CELL,
-    FIGURES,
     isCodebookLanguage,
-    LETTERS,
-    MARKS,
     MORSE_LANGUAGE_IDS,
-    MORSE_LANGUAGES,
     notate,
     NOTATIONS,
     renotate,

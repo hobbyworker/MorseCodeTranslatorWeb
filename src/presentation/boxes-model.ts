@@ -10,6 +10,9 @@
 //
 // What goes in at the end of a box — the keys and the microphone always add there — has both boxes show their ends, so
 // what is written and what it reads as stay in sight.
+//
+// Who counts what happens is told each edit by hand — a box written in, a key, a language chosen or followed — but not
+// what is redrawn, read again or heard.
 
 import {
     addLetter,
@@ -41,6 +44,10 @@ import { Store } from "./store";
 /** What stands for a character or a group with no counterpart on the other side. */
 export const UNKNOWN_MARK = "#";
 
+/** An edit by hand: a box written in, a key pressed, or the language changed — chosen, or followed the text. */
+export type BoxesEdit =
+    { readonly kind: "text" | "morse" | "keys" } | { readonly kind: "language"; readonly how: "manual" | "automatic" };
+
 export interface BoxesView {
     readonly text: string;
     readonly morse: string;
@@ -65,6 +72,9 @@ export class BoxesModel {
     #languages: Languages = MORSE_LANGUAGES;
     /** While a key or the microphone is keying: the Morse before it began, and what it has settled since. */
     #live: { readonly base: string; settled: string } | null = null;
+    /** How many characters or groups the box shown has no counterpart for. */
+    #unknown = 0;
+    readonly #editors = new Set<(edit: BoxesEdit) => void>();
 
     constructor(notation: NotationId, language: MorseLanguageId = "international") {
         this.#notation = NOTATIONS[notation];
@@ -93,14 +103,25 @@ export class BoxesModel {
         return this.#store.subscribe(run);
     }
 
+    /** How many characters or groups of the box written in have no counterpart in the other — shown as the mark. */
+    get unknown(): number {
+        return this.#unknown;
+    }
+
+    /** `run` with each edit by hand, until the returned function is called. */
+    onEdit(run: (edit: BoxesEdit) => void): () => void {
+        this.#editors.add(run);
+        return () => {
+            this.#editors.delete(run);
+        };
+    }
+
     /** The text box was written in — at its end when `atEnd`. */
     editText(text: string, atEnd = false): void {
-        this.#live = null;
-        const language = languageFor(text, this.#store.view.language, this.#languages);
-        const { morse } = encode(text, this.#notation, UNKNOWN_MARK, this.#languages[language]);
-        const mixed = !readsAllBack(text, language, this.#languages);
-        const typing = typingIn(morse, language);
-        this.#store.set({ text, morse, source: "text", playable: playable(morse), language, mixed, typing, atEnd });
+        const before = this.#store.view.language;
+        this.#writeText(text, atEnd);
+        if (this.#store.view.language !== before) this.#tell({ kind: "language", how: "automatic" });
+        this.#tell({ kind: "text" });
     }
 
     /** Reads Morse back in `language` from now on, and reads the Morse box again. */
@@ -110,6 +131,7 @@ export class BoxesModel {
         this.#live = null;
         this.#store.set({ ...view, language, typing: typingIn(view.morse, language), atEnd: false });
         if (view.morse !== "") this.#show(view.morse, false);
+        this.#tell({ kind: "language", how: "manual" });
     }
 
     /** Reads with `languages` from now on — the Chinese codebooks have come — and reads what the boxes hold again. */
@@ -117,7 +139,7 @@ export class BoxesModel {
         this.#languages = languages;
         const view = this.#store.view;
         if (view.source === "text") {
-            if (view.text !== "") this.editText(view.text, false);
+            if (view.text !== "") this.#writeText(view.text, false);
         } else if (view.morse !== "") this.#show(view.morse, false);
     }
 
@@ -132,19 +154,22 @@ export class BoxesModel {
     editMorse(morse: string, atEnd = false): void {
         this.#live = null;
         this.#show(morse, atEnd);
+        this.#tell({ kind: "morse" });
     }
 
     /** Morse read from somewhere else — a recording — in place of what the box held. */
     putMorse(morse: string): void {
-        this.editMorse(renotate(morse, this.#notation));
+        this.#live = null;
+        this.#show(renotate(morse, this.#notation), false);
     }
 
     /** Draws dots and dashes in `notation` from now on, and redraws the Morse box. */
     useNotation(notation: NotationId): void {
         this.#notation = NOTATIONS[notation];
         const view = this.#store.view;
-        if (view.source === "text") this.editText(view.text, false);
-        else this.editMorse(renotate(view.morse, this.#notation), false);
+        this.#live = null;
+        if (view.source === "text") this.#writeText(view.text, false);
+        else this.#show(renotate(view.morse, this.#notation), false);
     }
 
     /** A key: a dot or a dash, added to the letter the Morse ends with. */
@@ -199,16 +224,34 @@ export class BoxesModel {
 
     clear(): void {
         this.#store.clear();
+        this.#editors.clear();
     }
 
     /** Morse a key wrote — always at the end. */
     #key(morse: string): void {
-        this.editMorse(morse, true);
+        this.#live = null;
+        this.#show(morse, true);
+        this.#tell({ kind: "keys" });
+    }
+
+    #tell(edit: BoxesEdit): void {
+        for (const editor of this.#editors) editor(edit);
+    }
+
+    #writeText(text: string, atEnd: boolean): void {
+        this.#live = null;
+        const language = languageFor(text, this.#store.view.language, this.#languages);
+        const { morse, unknown } = encode(text, this.#notation, UNKNOWN_MARK, this.#languages[language]);
+        const mixed = !readsAllBack(text, language, this.#languages);
+        const typing = typingIn(morse, language);
+        this.#unknown = unknown;
+        this.#store.set({ text, morse, source: "text", playable: playable(morse), language, mixed, typing, atEnd });
     }
 
     #show(morse: string, atEnd: boolean): void {
         const { language } = this.#store.view;
-        const { text } = decode(morse, this.#languages[language], UNKNOWN_MARK);
+        const { text, unknown } = decode(morse, this.#languages[language], UNKNOWN_MARK);
+        this.#unknown = unknown;
         const typing = typingIn(morse, language);
         const view: BoxesView = {
             text,

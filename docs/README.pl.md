@@ -93,9 +93,9 @@ audio i to, co słyszy mikrofon, nigdy nie są nigdzie wysyłane.
 
 <p align="center"><img src="../.github/guide.png" width="720" alt="Karta Guide otwarta na języku japońskim: po lewej lista języków, każdy ze źródłem pod spodem; po prawej to, czego trzyma się tabela — tabela załącznikowa nr 1 do japońskich Zasad eksploatacji stacji radiowych — i tablica kana, każdy znak z sygnałem i literą kodu międzynarodowego, która ma ten sam sygnał"></p>
 
-Interfejs narzędzia i jego przewodnik są na razie po angielsku i po koreańsku i używają języka strony, na której się
-znajdują; w pozostałych językach wyświetlają się po angielsku. Kolory odpowiadają jasnemu lub ciemnemu ustawieniu
-urządzenia albo ustawieniu samej strony, jeśli strona je przekaże.
+Interfejs narzędzia i jego przewodnik są dostępne w 22 językach i używają języka strony, na której się znajdują; w
+pozostałych językach wyświetlają się po angielsku. Kolory odpowiadają jasnemu lub ciemnemu ustawieniu urządzenia albo
+ustawieniu samej strony, jeśli strona je przekaże.
 
 Kod źródłowy w tym repozytorium jest objęty licencją MIT. Numery dwóch chińskich książek kodowych w
 `src/data/codebook-tables.ts` to dane pochodzące z Unicode Han Database (Unicode License v3) i z tabel odwzorowań CNS
@@ -578,9 +578,8 @@ Element nie ma własnych atrybutów.
   przeglądarki używa się tylko wtedy, gdy żaden element go nie deklaruje. Języki to `en` `ko` `ja` `zh-hans` `zh-hant`
   `id` `es` (Hiszpania) `es-419` (Ameryka Łacińska) `fr` `pt` (Portugalia) `pt-br` (Brazylia) `vi` `de` `it` `pl` `ru`
   `th` `ar` `nl` `sv` `tr` `hi`; znaczniki takie jak `zh-TW` czy `pt-BR` są odwzorowywane na odpowiedni język. Interfejs
-  i przewodnik są na razie po angielsku i po koreańsku, a w pozostałych językach po angielsku, ale język strony i tak
-  wybiera na początku język kodu Morse'a. W języku arabskim narzędzie ma układ od prawej do lewej, a kod Morse'a
-  pozostaje zapisany od lewej do prawej.
+  i przewodnik są dostępne w każdym z nich, a język strony wybiera też na początku język kodu Morse'a. W języku arabskim
+  narzędzie ma układ od prawej do lewej, a kod Morse'a pozostaje zapisany od lewej do prawej.
 - Tryb jasny lub ciemny wynika z właściwości CSS `color-scheme`, domyślnie z ustawienia urządzenia. Aby element podążał
   za trybem ciemnym strony, nadaj mu własną wartość: `morse-code-translator { color-scheme: inherit; }` przejmuje
   ustawienie strony, albo `morse-code-translator { color-scheme: dark; }` na czas, gdy strona jest ciemna.
@@ -588,9 +587,28 @@ Element nie ma własnych atrybutów.
 - Nic nie jest przechowywane: ani w `localStorage`, ani w plikach cookie, ani w adresie strony. To, co wpisano, wybrane
   pliki audio i to, co słyszy mikrofon, pozostają na stronie do jej zamknięcia, a opcje wracają do wartości
   początkowych.
-- Element nie wysyła żadnych zdarzeń.
+- To, co robi odwiedzający, wychodzi jako zdarzenie `morse-code-translator`, które propaguje się w górę (bubbling) i
+  jest composed. Jego `detail` zawiera rodzaje, języki, prędkości i wyniki — nigdy wpisanego tekstu ani kodu Morse'a,
+  dźwięku, nazwy ani zawartości pliku, ani tego, co słyszy mikrofon. Pisanie, wprowadzanie klawiszami i kluczem oraz
+  suwaki prędkości są wysyłane, gdy pozostaną nieruchome przez 1,5 sekundy:
 
-`TAG`, `LOCALES`, `isRightToLeft` oraz typ `Locale` są eksportowane.
+  | `detail.type` | Wysyłane, gdy                                                                                                                  | Inne pola                                                                                                                                                                                                       |
+  | ------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `translate`   | W polu tekstu lub w polu kodu Morse'a wpisano coś ręcznie. Puste pole oraz to samo ponownie w tym samym języku nie są wysyłane | `direction` (`encode`, `decode`), `language`, `result` (`ok` albo `unknown`, gdy coś nie miało odpowiednika)                                                                                                    |
+  | `language`    | Zmienił się język kodu Morse'a                                                                                                 | `language`, `how` (`manual` albo `automatic`, gdy podążył za tekstem)                                                                                                                                           |
+  | `play`        | Naciśnięto Play, gdy było co odtworzyć                                                                                         | `wpm`, `result` (`playing` albo `silent`, gdy przeglądarka nie ma dźwięku)                                                                                                                                      |
+  | `download`    | Pobrano plik WAV                                                                                                               | `wpm`, `result` (`saved`, `failed`), `format` (`wav`)                                                                                                                                                           |
+  | `input`       | Wprowadzono kod Morse'a klawiszami lub kluczem telegraficznym                                                                  | `way` (`keys`, `telegraph_key`), `language`, a dla klucza telegraficznego odczytana `wpm`                                                                                                                       |
+  | `recording`   | Odczytano plik audio                                                                                                           | `result` (`read`, `no_tone`, `unreadable`), `wpm` po odczytaniu, `format` (`wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `other`)                                                                                 |
+  | `microphone`  | Mikrofon został włączony lub wyłączony                                                                                         | `action` (`start`, `stop`); przy włączeniu `result` (`listening`, `refused`, `missing`, `busy`, `unsupported`), przy wyłączeniu `wpm` (`null`, gdy nic nie usłyszano)                                           |
+  | `setting`     | Wybrano opcję lub ustawiono prędkość                                                                                           | `setting` (`layout`, `keys`, `notation`, `key_speed`, `listen_speed`) z `value`, czyli identyfikatorem wyboru w snake case, np. `text_over_morse`; albo `setting` (`play_wpm`, `key_wpm`, `listen_wpm`) z `wpm` |
+  | `tab`         | Wybrano kartę                                                                                                                  | `tab` (`translate`, `explain`, `keys`, `telegraph_key`, `recording`, `microphone`)                                                                                                                              |
+  | `explain`     | Wybrano stronę języka w przewodniku                                                                                            | `language`, `from` (`list` albo `basis` dla wiersza pod językiem kodu Morse'a)                                                                                                                                  |
+
+  `language` to `international` albo kod języka: `ko` `ja` `zh-hans` `zh-hant` `ru` `ar` `th` `es` `fr` `pt` `de` `pl`
+  `nl` `sv` `tr` `vi`.
+
+`TAG`, `EVENT`, `LOCALES`, `isRightToLeft` oraz typy `Locale`, `LanguageTag` i `TranslatorEvent` są eksportowane.
 
 Własny build może dodać do narzędzia dwie części. `buttonRowItem()` zwraca komponent Svelte rysowany na końcu rzędu
 sposobów wprowadzania kodu Morse'a, a `footer()` — rysowany na samym dole; każdy otrzymuje aktualnie wyświetlany język
@@ -637,8 +655,8 @@ angielskie; pilnuje tego kontrola typów.
 - Niektóre wiadomości brzmią dokładnie tak samo przy różnych prędkościach, więc żaden odczyt dźwięku nie potrafi ich
   rozróżnić: TTT przy 40 słowach na minutę to S przy 13⅓, a TTTTT przy 15 to cyfra 5 przy 5. Plik z sygnałami o jednej
   długości jest odczytywany z prędkością bliższą 20 słowom na minutę — popraw pole, jeśli narzędzie źle zgadło.
-- Mikrofon słyszy jeden ton naraz, a szum, inne tony i niepewna ręka powodują błędne odczyty. Wypróbowano go w Chrome z
-  nagraniami podawanymi jako mikrofon, jeszcze nie z prawdziwym mikrofonem ani radiem.
+- Mikrofon słyszy jeden ton naraz, a szum, inne tony i niepewna ręka powodują błędne odczyty. Wypróbowano go z
+  prawdziwym mikrofonem, a w Chrome i Safari z nagraniami podawanymi jako mikrofon; jeszcze nie z radiem.
 - Przy odczycie z powrotem kod Morse'a wychodzi wielkimi literami, w jednym języku. Dwa pisma bez sygnału przełączania
   między nimi (na przykład hangul i kana) są odczytywane z powrotem w jednym, o czym narzędzie informuje.
 - Wietnamski jest odczytywany z powrotem w pisowni telegraficznej (VIEETJ), a nie ze znakami diakrytycznymi. Pole tabeli

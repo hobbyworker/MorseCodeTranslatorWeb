@@ -2,3 +2,6 @@
 
 /** The element's tag. */
 export const TAG = "morse-code-translator";
+
+/** The DOM event the element sends for each thing the user does. */
+export const EVENT = "morse-code-translator";

@@ -1,11 +1,54 @@
 import { describe, expect, it } from "vitest";
-import { MORSE_LANGUAGE_IDS, chartGroup, isCodebookLanguage } from "$presentation";
+import { LOCALES, MORSE_LANGUAGE_IDS, chartGroup, isCodebookLanguage, type Locale } from "$presentation";
 import { en } from "../../src/ui/explain/en";
 import { ko } from "../../src/ui/explain/ko";
+import { ja } from "../../src/ui/explain/ja";
+import { zhHans } from "../../src/ui/explain/zh-hans";
+import { zhHant } from "../../src/ui/explain/zh-hant";
+import { id } from "../../src/ui/explain/id";
+import { es } from "../../src/ui/explain/es";
+import { es419 } from "../../src/ui/explain/es-419";
+import { fr } from "../../src/ui/explain/fr";
+import { pt } from "../../src/ui/explain/pt";
+import { ptBr } from "../../src/ui/explain/pt-br";
+import { vi } from "../../src/ui/explain/vi";
+import { de } from "../../src/ui/explain/de";
+import { it as italian } from "../../src/ui/explain/it";
+import { pl } from "../../src/ui/explain/pl";
+import { ru } from "../../src/ui/explain/ru";
+import { th } from "../../src/ui/explain/th";
+import { ar } from "../../src/ui/explain/ar";
+import { nl } from "../../src/ui/explain/nl";
+import { sv } from "../../src/ui/explain/sv";
+import { tr } from "../../src/ui/explain/tr";
+import { hi } from "../../src/ui/explain/hi";
 import type { Block, Explanation } from "../../src/ui/explain/table";
 import { alone, isSignal, lastApart, runsOf } from "../../src/ui/format";
 
-const CHUNKS: Readonly<Record<string, Explanation>> = { ko, en };
+const CHUNKS: Readonly<Record<Locale, Explanation>> = {
+    en,
+    ko,
+    ja,
+    "zh-hans": zhHans,
+    "zh-hant": zhHant,
+    id,
+    es,
+    "es-419": es419,
+    fr,
+    pt,
+    "pt-br": ptBr,
+    vi,
+    de,
+    it: italian,
+    pl,
+    ru,
+    th,
+    ar,
+    nl,
+    sv,
+    tr,
+    hi,
+};
 
 /** What a block is, its words aside: the same in every language. */
 function shapeOf(block: Block): string {
@@ -37,10 +80,16 @@ describe("the explanations", () => {
                 );
     });
 
-    it("are the same pages in English as in the Korean draft, block for block", () => {
-        for (const language of MORSE_LANGUAGE_IDS) {
-            expect(en.pages[language].blocks.map(shapeOf)).toEqual(ko.pages[language].blocks.map(shapeOf));
-        }
+    it("are written in every interface language", () => {
+        expect(Object.keys(CHUNKS).sort()).toEqual([...LOCALES].sort());
+    });
+
+    it("are the same pages in every language as in the Korean draft, block for block", () => {
+        for (const [chunk, explanation] of Object.entries(CHUNKS))
+            for (const language of MORSE_LANGUAGE_IDS)
+                expect(explanation.pages[language].blocks.map(shapeOf), `${chunk} ${language}`).toEqual(
+                    ko.pages[language].blocks.map(shapeOf),
+                );
     });
 
     it("rest on documents put out by those who set them, never on a wiki anyone can edit", () => {

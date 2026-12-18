@@ -80,7 +80,7 @@
 
 <p align="center"><img src="../.github/guide.png" width="720" alt="打开日语页面的“Guide”标签页：左侧是语言列表，每种语言下方注有出处；右侧是该电码表所依据的文件——日本《無線局運用規則》附表第1号——以及假名表，每个假名都附有它的信号和具有相同信号的国际电码字母"></p>
 
-工具的界面和说明目前只有英语和韩语，跟随所在页面的语言；其他语言显示英语。
+工具的界面和说明提供22种语言，跟随所在页面的语言；其他语言显示英语。
 配色跟随设备的浅色或深色设置，页面传递自己的设置时则跟随页面。
 
 本仓库的源码采用MIT许可证。`src/data/codebook-tables.ts`中两本中文电码本的编号是取自
@@ -482,17 +482,35 @@ npm run build   # dist/morse-code-translator.js、它的分块和THIRD_PARTY_LIC
 - 语言取自元素的`lang`，没有时取最近的祖先元素的`lang`（通常是`<html lang>`），并随之变化。
   只有在没有任何元素声明语言时，才使用浏览器的语言。支持的语言有`en` `ko` `ja` `zh-hans` `zh-hant` `id` `es`（西班牙）
   `es-419`（拉丁美洲）`fr` `pt`（葡萄牙）`pt-br`（巴西）`vi` `de` `it` `pl` `ru` `th` `ar` `nl` `sv` `tr` `hi`；
-  `zh-TW`、`pt-BR`这样的标签会映射到对应的语言。界面和说明目前只有英语和韩语，其他语言显示英语，
-  但页面的语言仍会决定最初的摩尔斯电码的语言。在阿拉伯语中，工具从右到左排版，摩尔斯电码保持从左到右。
+  `zh-TW`、`pt-BR`这样的标签会映射到对应的语言。界面和说明都提供这些语言，页面的语言也会决定最初的摩尔斯电码的语言。
+  在阿拉伯语中，工具从右到左排版，摩尔斯电码保持从左到右。
 - 浅色还是深色由CSS的`color-scheme`决定，默认跟随设备的设置。要跟随页面的深色模式，请为元素指定`color-scheme`：
   `morse-code-translator { color-scheme: inherit; }`会沿用页面的值，
   也可以在页面处于深色时使用`morse-code-translator { color-scheme: dark; }`。
 - 元素会占满容器给它的宽度，宽度较窄时会重新排列。
 - 不保存任何内容：不使用`localStorage`，不使用Cookie，也不在页面地址中写入任何内容。输入的文字、
   选择的音频文件和麦克风听到的声音都只留在页面中，直到页面关闭，选项也会恢复为初始值。
-- 元素不发出任何事件。
+- 访问者的操作会作为`morse-code-translator`事件发出，该事件会冒泡，并且是composed的。`detail`中只有类型、语言、
+  速度和结果，绝不包含写下的文字或摩尔斯电码、声音、文件的名称或内容，也不包含麦克风听到的声音。输入文字、
+  用按键或电键输入以及拖动速度滑块，都会在停下1.5秒后才发送：
 
-`TAG`、`LOCALES`、`isRightToLeft`和`Locale`类型均已导出。
+  | `detail.type` | 发送时机                                                                                 | 其他字段                                                                                                                                                                                    |
+  | ------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `translate`   | 手动在“Text”框或“Morse code”框中书写时。框为空时，或以同一语言再次写入相同内容时，不发送 | `direction`（`encode`、`decode`）、`language`、`result`（`ok`；有内容无法对应时为`unknown`）                                                                                                |
+  | `language`    | 摩尔斯电码的语言改变时                                                                   | `language`、`how`（`manual`；随文字自动改变时为`automatic`）                                                                                                                                |
+  | `play`        | 有内容可播放时点击“Play”                                                                 | `wpm`、`result`（`playing`；浏览器没有声音时为`silent`）                                                                                                                                    |
+  | `download`    | 下载WAV文件时                                                                            | `wpm`、`result`（`saved`、`failed`）、`format`（`wav`）                                                                                                                                     |
+  | `input`       | 用按键或电键输入摩尔斯电码时                                                             | `way`（`keys`、`telegraph_key`）、`language`；电键还有读取到的`wpm`                                                                                                                         |
+  | `recording`   | 读取音频文件时                                                                           | `result`（`read`、`no_tone`、`unreadable`）、读出时的`wpm`、`format`（`wav`、`mp3`、`m4a`、`ogg`、`webm`、`flac`、`other`）                                                                 |
+  | `microphone`  | 麦克风开始或停止时                                                                       | `action`（`start`、`stop`）；开始时有`result`（`listening`、`refused`、`missing`、`busy`、`unsupported`），停止时有`wpm`（什么都没听到时为`null`）                                          |
+  | `setting`     | 选择了选项或设定了速度时                                                                 | `setting`（`layout`、`keys`、`notation`、`key_speed`、`listen_speed`）和`value`，即所选项的ID的蛇形命名形式，如`text_over_morse`；或`setting`（`play_wpm`、`key_wpm`、`listen_wpm`）和`wpm` |
+  | `tab`         | 选择了标签页时                                                                           | `tab`（`translate`、`explain`、`keys`、`telegraph_key`、`recording`、`microphone`）                                                                                                         |
+  | `explain`     | 在“Guide”中选择了某种语言的页面时                                                        | `language`、`from`（`list`；从摩尔斯电码的语言下方那一行打开时为`basis`）                                                                                                                   |
+
+  `language`是`international`或该语言的代码：`ko` `ja` `zh-hans` `zh-hant` `ru` `ar` `th` `es` `fr` `pt` `de` `pl` `nl`
+  `sv` `tr` `vi`。
+
+`TAG`、`EVENT`、`LOCALES`、`isRightToLeft`以及`Locale`、`LanguageTag`和`TranslatorEvent`类型均已导出。
 
 自行构建时，可以给工具加上两个部分。`buttonRowItem()`返回一个Svelte组件，绘制在输入摩尔斯电码的方式那一行的末尾；
 `footer()`返回的组件绘制在最底部。两者都会收到当前显示的语言（`{ language }`，即`PartProps`类型），
@@ -538,8 +556,8 @@ index.html          演示页面
 - 有些消息在不同的速度下听起来完全相同，因此任何对声音的读取都无法区分它们：每分钟40词的TTT就是每分钟13⅓词的S，
   每分钟15词的TTTTT就是每分钟5词的数字5。所有信号长度都相同的文件，按更接近每分钟20词的速度读取——
   如果猜错了，请修改框中的内容。
-- 麦克风一次只能听一个音调，噪声、其他音调和不稳定的手法都会导致读错。它已在Chrome中把录音作为麦克风输入试用过，
-  还没有用真实的麦克风或无线电台试过。
+- 麦克风一次只能听一个音调，噪声、其他音调和不稳定的手法都会导致读错。它已用真实的麦克风试用过，
+  也已在Chrome和Safari中把录音作为麦克风输入试用过；还没有用无线电台试过。
 - 读回时，摩尔斯电码以大写字母、以一种语言输出。两种之间没有切换信号的文字（例如谚文和假名）会按一种语言读回，
   工具会说明这一点。
 - 越南语读回为它的电报拼写（VIEETJ），不带符号。一格中有多个字母时，读回为该格的第一个字母

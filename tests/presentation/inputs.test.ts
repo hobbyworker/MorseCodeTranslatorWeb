@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decode, drawTones, MORSE_LANGUAGES, timeline, WAVE_RATE, waveFile, type KeySpeed } from "$domain";
+import { decode, drawTones, MORSE_LANGUAGES, timeline, WAVE_RATE, type KeySpeed } from "$domain";
 import {
     BoxesModel,
     KeyModel,
@@ -58,16 +58,15 @@ describe("playing", () => {
         expect(playing).toBe(true);
     });
 
-    it("saves the sound play makes as a WAVE file, at the speed chosen", () => {
+    it("saves the sound play makes, at the speed chosen", () => {
         const downloads = new FakeDownloads();
         const player = new PlayerModel(new FakeSound(), downloads);
         expect(player.download(". -", 20)).toBe("saved");
-        const { bytes, name, type } = downloads.saved[0]!;
-        expect([name, type]).toEqual(["morse-code.wav", "audio/wav"]);
-        const expected = waveFile(drawTones(timeline(". -", 60), TONE_FREQUENCY, WAVE_RATE), WAVE_RATE);
-        expect(bytes).toEqual(expected);
+        const { samples, rate } = downloads.saved[0]!;
+        expect(rate).toBe(WAVE_RATE);
+        expect(samples).toEqual(drawTones(timeline(". -", 60), TONE_FREQUENCY, WAVE_RATE));
         expect(player.download(". -", 10)).toBe("saved");
-        expect(downloads.saved[1]!.bytes.length).toBeGreaterThan(bytes.length);
+        expect(downloads.saved[1]!.samples.length).toBeGreaterThan(samples.length);
     });
 
     it("saves nothing when there is no signal, and says so when the browser does not take the file", () => {
@@ -214,12 +213,19 @@ describe("the microphone", () => {
         const microphone = new FakeMicrophone();
         microphone.refuse = "refused";
         const model = new MicrophoneModel(microphone, new BoxesModel("keyboard"), { kind: "auto" });
-        let view = null as unknown;
-        model.subscribe((now) => (view = now));
+        const views: unknown[] = [];
+        model.subscribe((now) => views.push(now));
         model.start();
+        expect(views.at(-1)).toEqual({ phase: "starting", listening: true, reason: null, frequency: null, wpm: null });
         await Promise.resolve();
         await Promise.resolve();
-        expect(view).toEqual({ phase: "failed", reason: "refused", frequency: null, wpm: null });
+        expect(views.at(-1)).toEqual({
+            phase: "failed",
+            listening: false,
+            reason: "refused",
+            frequency: null,
+            wpm: null,
+        });
     });
 });
 

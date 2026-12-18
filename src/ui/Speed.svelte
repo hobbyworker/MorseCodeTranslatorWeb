@@ -40,20 +40,22 @@
         font-size: 13px;
     }
 
+    /* The label folds onto a second line only once the slider is as narrow as it goes. */
     .name {
+        flex: 0 1 auto;
+        min-width: 0;
         color: var(--mct-dim);
         font-weight: 600;
-        white-space: nowrap;
     }
 
-    /* Narrower when the row is narrow, so the label stays on one line. */
     input[type="range"] {
-        flex: 0 1 140px;
+        flex: 0 1000 140px;
         min-width: 60px;
         accent-color: var(--mct-accent);
     }
 
     .value {
+        flex: none;
         min-width: 2ch;
         font-variant-numeric: tabular-nums;
         font-weight: 600;

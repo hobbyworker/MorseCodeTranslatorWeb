@@ -86,9 +86,9 @@ một tiêu chuẩn, một quy định hoặc một cẩm nang, được nêu t�
 
 <p align="center"><img src="../.github/guide.png" width="720" alt="Tab Guide đang mở ở tiếng Nhật: danh sách ngôn ngữ ở bên trái, mỗi ngôn ngữ có nguồn của nó bên dưới; bên phải là tài liệu mà bảng tuân theo — Bảng đính kèm 1 của Quy tắc khai thác đài vô tuyến của Nhật Bản — và bảng kana, mỗi chữ có tín hiệu của nó và chữ cái quốc tế có cùng tín hiệu"></p>
 
-Hiện tại, giao diện và phần hướng dẫn của công cụ có bằng tiếng Anh và tiếng Hàn, và theo ngôn ngữ của trang chứa công
-cụ; các ngôn ngữ khác hiển thị bằng tiếng Anh. Màu sắc theo thiết lập sáng hoặc tối của thiết bị, hoặc theo thiết lập
-của chính trang khi trang truyền thiết lập đó cho công cụ.
+Giao diện và phần hướng dẫn của công cụ có sẵn bằng 22 ngôn ngữ, và theo ngôn ngữ của trang chứa công cụ; các ngôn ngữ
+khác hiển thị bằng tiếng Anh. Màu sắc theo thiết lập sáng hoặc tối của thiết bị, hoặc theo thiết lập của chính trang khi
+trang truyền thiết lập đó cho công cụ.
 
 Mã nguồn trong kho này được cấp phép MIT. Số hiệu của hai sách mã tiếng Trung trong `src/data/codebook-tables.ts` là dữ
 liệu lấy từ Unicode Han Database (Unicode License v3) và các bảng đối chiếu CNS 11643 (Open Government Data License,
@@ -562,9 +562,8 @@ Phần tử không có thuộc tính riêng nào.
   khi không phần tử nào khai báo ngôn ngữ thì ngôn ngữ của trình duyệt mới được dùng. Các ngôn ngữ là `en` `ko` `ja`
   `zh-hans` `zh-hant` `id` `es` (Tây Ban Nha) `es-419` (Mỹ Latinh) `fr` `pt` (Bồ Đào Nha) `pt-br` (Brazil) `vi` `de`
   `it` `pl` `ru` `th` `ar` `nl` `sv` `tr` `hi`; các thẻ như `zh-TW` hay `pt-BR` được ánh xạ sang ngôn ngữ tương ứng.
-  Hiện tại giao diện và phần hướng dẫn có bằng tiếng Anh và tiếng Hàn, các ngôn ngữ còn lại hiển thị bằng tiếng Anh,
-  nhưng ngôn ngữ của trang vẫn quyết định ngôn ngữ mã Morse ban đầu. Với tiếng Ả Rập, công cụ được bố trí từ phải sang
-  trái, còn mã Morse vẫn giữ chiều từ trái sang phải.
+  Giao diện và phần hướng dẫn có sẵn bằng từng ngôn ngữ đó, và ngôn ngữ của trang cũng quyết định ngôn ngữ mã Morse ban
+  đầu. Với tiếng Ả Rập, công cụ được bố trí từ phải sang trái, còn mã Morse vẫn giữ chiều từ trái sang phải.
 - Sáng hay tối là do `color-scheme` của CSS quyết định, mặc định theo thiết lập của thiết bị. Để theo chế độ tối của
   trang, hãy đặt `color-scheme` cho phần tử: `morse-code-translator { color-scheme: inherit; }` lấy giá trị của trang,
   hoặc `morse-code-translator { color-scheme: dark; }` trong lúc trang đang ở chế độ tối.
@@ -572,9 +571,28 @@ Phần tử không có thuộc tính riêng nào.
 - Không có gì được lưu lại: không `localStorage`, không cookie, không có gì trong địa chỉ trang. Những gì được gõ, các
   tệp âm thanh được chọn và những gì micrô nghe được chỉ ở lại trong trang cho đến khi trang được đóng, và các tùy chọn
   trở về giá trị ban đầu.
-- Phần tử không phát ra sự kiện nào.
+- Những gì khách truy cập làm được gửi đi dưới dạng sự kiện `morse-code-translator` có bubbling và composed. `detail`
+  của nó chứa loại, ngôn ngữ, tốc độ và kết quả, không bao giờ chứa văn bản hay mã Morse đã viết, âm thanh, tên hay nội
+  dung của tệp, hoặc những gì micrô nghe được. Việc gõ, việc nhập bằng phím và các thanh trượt tốc độ được gửi khi chúng
+  đứng yên 1,5 giây:
 
-`TAG`, `LOCALES`, `isRightToLeft` và kiểu `Locale` được export.
+  | `detail.type` | Gửi khi                                                                                                                     | Các trường khác                                                                                                                                                                                                 |
+  | ------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `translate`   | Ô Text hoặc ô Morse code được viết vào bằng tay. Ô trống, và cùng nội dung được viết lại bằng cùng ngôn ngữ, không được gửi | `direction` (`encode`, `decode`), `language`, `result` (`ok`, hoặc `unknown` khi có thứ không có cái tương ứng)                                                                                                 |
+  | `language`    | Ngôn ngữ mã Morse thay đổi                                                                                                  | `language`, `how` (`manual`, hoặc `automatic` khi nó đổi theo văn bản)                                                                                                                                          |
+  | `play`        | Play được nhấn khi có thứ để phát                                                                                           | `wpm`, `result` (`playing`, hoặc `silent` khi trình duyệt không có âm thanh)                                                                                                                                    |
+  | `download`    | Tệp WAV được tải xuống                                                                                                      | `wpm`, `result` (`saved`, `failed`), `format` (`wav`)                                                                                                                                                           |
+  | `input`       | Mã Morse được nhập bằng phím hoặc khóa điện báo                                                                             | `way` (`keys`, `telegraph_key`), `language`, và với khóa điện báo là `wpm` như đã đọc được                                                                                                                      |
+  | `recording`   | Một tệp âm thanh được đọc                                                                                                   | `result` (`read`, `no_tone`, `unreadable`), `wpm` khi đọc được, `format` (`wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `other`)                                                                                  |
+  | `microphone`  | Micrô bắt đầu hoặc dừng                                                                                                     | `action` (`start`, `stop`); khi bắt đầu có `result` (`listening`, `refused`, `missing`, `busy`, `unsupported`), khi dừng có `wpm` (`null` khi không nghe được gì)                                               |
+  | `setting`     | Một tùy chọn được chọn, hoặc một tốc độ được đặt                                                                            | `setting` (`layout`, `keys`, `notation`, `key_speed`, `listen_speed`) cùng `value`, là id của lựa chọn ở dạng snake case như `text_over_morse`; hoặc `setting` (`play_wpm`, `key_wpm`, `listen_wpm`) cùng `wpm` |
+  | `tab`         | Một tab được chọn                                                                                                           | `tab` (`translate`, `explain`, `keys`, `telegraph_key`, `recording`, `microphone`)                                                                                                                              |
+  | `explain`     | Trang của một ngôn ngữ trong phần hướng dẫn được chọn                                                                       | `language`, `from` (`list`, hoặc `basis` cho dòng bên dưới ngôn ngữ mã Morse)                                                                                                                                   |
+
+  `language` là `international` hoặc mã của ngôn ngữ: `ko` `ja` `zh-hans` `zh-hant` `ru` `ar` `th` `es` `fr` `pt` `de`
+  `pl` `nl` `sv` `tr` `vi`.
+
+`TAG`, `EVENT`, `LOCALES`, `isRightToLeft` và các kiểu `Locale`, `LanguageTag`, `TranslatorEvent` được export.
 
 Một bản build riêng có thể thêm hai phần vào công cụ. `buttonRowItem()` trả về một component Svelte được vẽ ở cuối hàng
 các cách nhập mã Morse, còn `footer()` trả về một component được vẽ ở dưới cùng; mỗi component nhận ngôn ngữ đang hiển
@@ -621,8 +639,8 @@ tiếng Anh; trình kiểm tra kiểu đảm bảo điều này.
 - Một số bức điện nghe giống hệt nhau ở các tốc độ khác nhau, nên không cách đọc âm thanh nào phân biệt được chúng: TTT
   ở 40 từ mỗi phút là S ở 13⅓, và TTTTT ở 15 là chữ số 5 ở 5. Tệp mà mọi tín hiệu đều cùng một độ dài được đọc ở tốc độ
   gần 20 từ mỗi phút hơn — hãy sửa ô nếu công cụ đoán sai.
-- Micrô nghe mỗi lần một âm, và tiếng ồn, các âm khác hay bàn tay gõ không đều khiến nó đọc sai. Micrô đã được thử trên
-  Chrome với các bản ghi được đưa vào thay cho micrô, chưa thử với micrô thật hay máy vô tuyến.
+- Micrô nghe mỗi lần một âm, và tiếng ồn, các âm khác hay bàn tay gõ không đều khiến nó đọc sai. Micrô đã được thử với
+  micrô thật, và trên Chrome và Safari với các bản ghi được đưa vào thay cho micrô; chưa thử với máy vô tuyến.
 - Khi đọc lại, mã Morse ra chữ in hoa, theo một ngôn ngữ. Hai hệ chữ không có tín hiệu chuyển giữa chúng (chẳng hạn
   Hangul và kana) được đọc lại theo một ngôn ngữ, và công cụ có báo điều này.
 - Tiếng Việt được đọc lại theo cách viết điện báo (VIEETJ), không có dấu. Một ô gồm nhiều chữ được đọc lại thành chữ đầu

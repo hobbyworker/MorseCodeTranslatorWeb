@@ -89,9 +89,8 @@ mikrofonen hör skickas aldrig någonstans.
 
 <p align="center"><img src="../.github/guide.png" width="720" alt="Fliken Guide öppen på japanska: listan över språk till vänster, vart och ett med sin källa under; till höger vad tabellen följer – bifogad tabell 1 i Japans driftregler för radiostationer – och tabellen över kana, var och en med sin signal och den internationella bokstav som har samma signal"></p>
 
-Verktygets gränssnitt och dess guide finns tills vidare på engelska och koreanska, och följer språket på den sida där
-de ligger; för andra språk visas engelska. Färgerna följer enhetens ljusa eller mörka inställning, eller sidans egen när
-sidan skickar den vidare.
+Verktygets gränssnitt och dess guide finns på 22 språk och följer språket på den sida där de ligger; för andra språk
+visas engelska. Färgerna följer enhetens ljusa eller mörka inställning, eller sidans egen när sidan skickar den vidare.
 
 Källkoden i det här arkivet är MIT-licensierad. Numren i de två kinesiska kodböckerna i `src/data/codebook-tables.ts`
 är data hämtade från Unicode Han Database (Unicode License v3) och mappningstabellerna för CNS 11643 (Open Government
@@ -569,10 +568,9 @@ Elementet har inga egna attribut.
 - Språket är elementets `lang` eller den närmaste förfaderns – oftast `<html lang>` – och följer med när det ändras.
   Bara när inget element anger något språk används webbläsarens språk. Språken är `en` `ko` `ja` `zh-hans` `zh-hant`
   `id` `es` (Spanien) `es-419` (Latinamerika) `fr` `pt` (Portugal) `pt-br` (Brasilien) `vi` `de` `it` `pl` `ru` `th`
-  `ar` `nl` `sv` `tr` `hi`; taggar som `zh-TW` eller `pt-BR` mappas till rätt språk. Gränssnittet och guiden finns
-  tills vidare på engelska och koreanska, och på engelska för de andra språken, men sidans språk väljer ändå
-  morsekodspråket från början. På arabiska är verktyget upplagt från höger till vänster, medan morsekoden står kvar
-  från vänster till höger.
+  `ar` `nl` `sv` `tr` `hi`; taggar som `zh-TW` eller `pt-BR` mappas till rätt språk. Gränssnittet och guiden finns på
+  vart och ett av dem, och sidans språk väljer också morsekodspråket från början. På arabiska är verktyget upplagt från
+  höger till vänster, medan morsekoden står kvar från vänster till höger.
 - Ljust eller mörkt kommer från CSS-egenskapen `color-scheme`, som standard enhetens inställning. Om elementet ska följa
   sidans mörka läge ger du det ett eget värde: `morse-code-translator { color-scheme: inherit; }` tar över sidans, eller
   `morse-code-translator { color-scheme: dark; }` medan sidan är mörk.
@@ -580,9 +578,28 @@ Elementet har inga egna attribut.
 - Ingenting sparas: ingen `localStorage`, inga cookies, ingenting i sidans adress. Det som skrivs, ljudfilerna som
   väljs och det som mikrofonen hör stannar på sidan tills den stängs, och alternativen går tillbaka till sina
   startvärden.
-- Elementet skickar inga händelser.
+- Det besökaren gör skickas som en `morse-code-translator`-händelse som bubblar och är composed. Dess `detail`
+  innehåller typer, språk, hastigheter och resultat, aldrig den skrivna texten eller morsekoden, ett ljud, en fils namn
+  eller innehåll, eller det mikrofonen hör. Skrivande, inmatning med tangenter och hastighetsreglagen skickas när de har
+  vilat i 1,5 sekunder:
 
-`TAG`, `LOCALES`, `isRightToLeft` och typen `Locale` exporteras.
+  | `detail.type` | Skickas när                                                                                                              | Övriga fält                                                                                                                                                                                                |
+  | ------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `translate`   | Text- eller morsekodsrutan har skrivits i för hand. En tom ruta, och samma sak skriven igen på samma språk, skickas inte | `direction` (`encode`, `decode`), `language`, `result` (`ok`, eller `unknown` när något saknade motsvarighet)                                                                                              |
+  | `language`    | Morsekodspråket har ändrats                                                                                              | `language`, `how` (`manual`, eller `automatic` när det följde texten)                                                                                                                                      |
+  | `play`        | Play har tryckts med något att spela                                                                                     | `wpm`, `result` (`playing`, eller `silent` när webbläsaren saknar ljud)                                                                                                                                    |
+  | `download`    | WAV-filen har laddats ned                                                                                                | `wpm`, `result` (`saved`, `failed`), `format` (`wav`)                                                                                                                                                      |
+  | `input`       | Morsekod har matats in med tangenterna eller telegrafnyckeln                                                             | `way` (`keys`, `telegraph_key`), `language` och för telegrafnyckeln `wpm` så som den lästes                                                                                                                |
+  | `recording`   | En ljudfil har lästs                                                                                                     | `result` (`read`, `no_tone`, `unreadable`), `wpm` när den lästs, `format` (`wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `other`)                                                                            |
+  | `microphone`  | Mikrofonen har startat eller stoppat                                                                                     | `action` (`start`, `stop`); vid start `result` (`listening`, `refused`, `missing`, `busy`, `unsupported`), vid stopp `wpm` (`null` när inget hördes)                                                       |
+  | `setting`     | Ett alternativ har valts eller en hastighet ställts in                                                                   | `setting` (`layout`, `keys`, `notation`, `key_speed`, `listen_speed`) med `value`, valets id i snake case, till exempel `text_over_morse`; eller `setting` (`play_wpm`, `key_wpm`, `listen_wpm`) med `wpm` |
+  | `tab`         | En flik har valts                                                                                                        | `tab` (`translate`, `explain`, `keys`, `telegraph_key`, `recording`, `microphone`)                                                                                                                         |
+  | `explain`     | Ett språks sida i guiden har valts                                                                                       | `language`, `from` (`list`, eller `basis` för raden under morsekodspråket)                                                                                                                                 |
+
+  `language` är `international` eller språkets kod: `ko` `ja` `zh-hans` `zh-hant` `ru` `ar` `th` `es` `fr` `pt` `de`
+  `pl` `nl` `sv` `tr` `vi`.
+
+`TAG`, `EVENT`, `LOCALES`, `isRightToLeft` och typerna `Locale`, `LanguageTag` och `TranslatorEvent` exporteras.
 
 Ett eget bygge kan lägga till två delar i verktyget. `buttonRowItem()` ger en Svelte-komponent som ritas i slutet av
 raden med sätt att mata in morsekod, och `footer()` en som ritas längst ned; var och en får det språk som visas
@@ -629,8 +646,8 @@ engelska; det kontrolleras av typkontrollen.
 - Vissa meddelanden låter exakt likadant i olika hastigheter, så ingen läsning av ljud kan skilja dem åt: TTT vid 40 ord
   per minut är S vid 13⅓, och TTTTT vid 15 är siffran 5 vid 5. En fil med signaler som alla har samma längd läses i den
   hastighet som ligger närmast 20 ord per minut – rätta rutan om den gissade fel.
-- Mikrofonen hör en ton i taget, och brus, andra toner och en ostadig hand får den att läsa fel. Den har provats i
-  Chrome med inspelningar som matats in som mikrofon, ännu inte med en riktig mikrofon eller en radio.
+- Mikrofonen hör en ton i taget, och brus, andra toner och en ostadig hand får den att läsa fel. Den har provats med en
+  riktig mikrofon, och i Chrome och Safari med inspelningar som matats in som mikrofon; ännu inte med en radio.
 - Vid tillbakaläsning kommer morsekod ut i versaler, på ett språk. Två skriftsystem utan växlingssignal mellan sig (till
   exempel hangul och kana) läses tillbaka på ett av dem, och verktyget säger det.
 - Vietnamesiska läses tillbaka i sin telegrafiska stavning (VIEETJ), inte med sina diakritiska tecken. En cell med

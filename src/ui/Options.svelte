@@ -45,8 +45,10 @@
 </span>
 
 <style>
+    /* Too narrow for the name and the choices on one line, the choices go under the name. */
     .options {
         display: inline-flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 8px;
         font-size: 13px;

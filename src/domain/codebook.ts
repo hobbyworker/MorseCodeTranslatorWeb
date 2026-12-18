@@ -25,6 +25,14 @@ export interface CodebookTable {
 /** What stands in a row for a number the book has no character at. */
 export const EMPTY_CELL = "〓";
 
+/**
+ * The character a cell is read as — a compatibility ideograph as the character it is a form of, composed as text is
+ * before it is sent — or null for an empty cell.
+ */
+export function cellCharacter(cell: string): string | null {
+    return cell === EMPTY_CELL ? null : cell.normalize("NFC");
+}
+
 /** The number of the cell `at` in the row of `hundred`: four figures. */
 export function cellNumber(hundred: number, at: number): string {
     return String(hundred * 100 + at).padStart(4, "0");
@@ -40,8 +48,8 @@ export function codebookOf(table: CodebookTable): Codebook {
     const characters = new Map<string, string>();
     table.rows.forEach((row, hundred) => {
         [...row].forEach((character, at) => {
-            if (character === EMPTY_CELL) return;
-            const read = character.normalize("NFC");
+            const read = cellCharacter(character);
+            if (read === null) return;
             characters.set(cellNumber(hundred, at), read);
             if (read === character || !numbers.has(read)) numbers.set(read, cellNumber(hundred, at));
         });

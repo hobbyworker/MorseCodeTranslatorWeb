@@ -83,8 +83,8 @@ the browser: what is typed, the audio files chosen and what the microphone hears
 
 <p align="center"><img src=".github/guide.png" width="720" alt="The Guide tab open on Japanese: the list of languages on the left, each with its source under it; on the right what the table follows — Appended Table 1 of Japan’s Radio Station Operation Rules — and the chart of the kana, each with its signal and the International letter that has the same signal"></p>
 
-The tool's interface and its guide are in English and Korean for now, and follow the language of the page they sit in;
-other languages get English. Its colours follow the device's light or dark setting, or the page's own when the page
+The tool's interface and its guide are in 22 languages and follow the language of the page they sit in; other
+languages get English. Its colours follow the device's light or dark setting, or the page's own when the page
 passes it on.
 
 The source in this repository is MIT licensed. The numbers of the two Chinese codebooks in `src/data/codebook-tables.ts`
@@ -550,18 +550,36 @@ The element takes no attributes of its own.
 - The language is the element's `lang` or the nearest ancestor's — usually `<html lang>` — and changes with it. Only
   when no element declares one is the browser's language used. The languages are `en` `ko` `ja` `zh-hans` `zh-hant`
   `id` `es` (Spain) `es-419` (Latin America) `fr` `pt` (Portugal) `pt-br` (Brazil) `vi` `de` `it` `pl` `ru` `th` `ar`
-  `nl` `sv` `tr` `hi`; tags such as `zh-TW` or `pt-BR` are mapped. The interface and the guide are in English and Korean
-  for now and English in the others, but the page's language still chooses the Morse code language at first. In Arabic
-  the tool is laid out right to left, with Morse code kept left to right.
+  `nl` `sv` `tr` `hi`; tags such as `zh-TW` or `pt-BR` are mapped. The interface and the guide are in each of them, and
+  the page's language also chooses the Morse code language at first. In Arabic the tool is laid out right to left,
+  with Morse code kept left to right.
 - Light or dark comes from CSS `color-scheme`, the device's setting by default. To follow the page's dark mode, give the
   element one: `morse-code-translator { color-scheme: inherit; }` takes the page's, or
   `morse-code-translator { color-scheme: dark; }` while the page is dark.
 - The element fills the width its container gives it and rearranges itself when that is narrow.
 - Nothing is kept: no `localStorage`, no cookies, nothing in the page's address. What is typed, the audio files chosen
   and what the microphone hears stay in the page until it is closed, and the options go back to their first values.
-- The element sends no events.
+- What the visitor does goes out as a bubbling, composed `morse-code-translator` event. Its `detail` holds kinds,
+  languages, speeds and results, never the text or the Morse code written, a sound, a file's name or what is in it, or
+  what the microphone hears. Typing, keying and the speed sliders are sent once they rest for 1.5 seconds:
 
-`TAG`, `LOCALES`, `isRightToLeft` and the `Locale` type are exported.
+  | `detail.type` | Sent                                                                                                                                   | Other fields                                                                                                                                                                                               |
+  | ------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `translate`   | The text box or the Morse code box was written in by hand. An empty box, and the same writing in the same language again, are not sent | `direction` (`encode`, `decode`), `language`, `result` (`ok`, or `unknown` when something had no counterpart)                                                                                              |
+  | `language`    | The Morse code language changed                                                                                                        | `language`, `how` (`manual`, or `automatic` when it followed the text)                                                                                                                                     |
+  | `play`        | Play was pressed with something to play                                                                                                | `wpm`, `result` (`playing`, or `silent` when the browser has no sound)                                                                                                                                     |
+  | `download`    | The WAV file was downloaded                                                                                                            | `wpm`, `result` (`saved`, `failed`), `format` (`wav`)                                                                                                                                                      |
+  | `input`       | Morse code was entered on the keys or the telegraph key                                                                                | `way` (`keys`, `telegraph_key`), `language`, and for the telegraph key `wpm` as it was read                                                                                                                |
+  | `recording`   | An audio file was read                                                                                                                 | `result` (`read`, `no_tone`, `unreadable`), `wpm` when read, `format` (`wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `other`)                                                                                |
+  | `microphone`  | The microphone started or stopped                                                                                                      | `action` (`start`, `stop`); on start `result` (`listening`, `refused`, `missing`, `busy`, `unsupported`), on stop `wpm` (`null` when nothing was heard)                                                    |
+  | `setting`     | An option was chosen, or a speed set                                                                                                   | `setting` (`layout`, `keys`, `notation`, `key_speed`, `listen_speed`) with `value`, the choice's id in snake case such as `text_over_morse`; or `setting` (`play_wpm`, `key_wpm`, `listen_wpm`) with `wpm` |
+  | `tab`         | A tab was chosen                                                                                                                       | `tab` (`translate`, `explain`, `keys`, `telegraph_key`, `recording`, `microphone`)                                                                                                                         |
+  | `explain`     | A language's page of the guide was chosen                                                                                              | `language`, `from` (`list`, or `basis` for the line under the Morse code language)                                                                                                                         |
+
+  `language` is `international` or the language's code: `ko` `ja` `zh-hans` `zh-hant` `ru` `ar` `th` `es` `fr` `pt` `de`
+  `pl` `nl` `sv` `tr` `vi`.
+
+`TAG`, `EVENT`, `LOCALES`, `isRightToLeft` and the `Locale`, `LanguageTag` and `TranslatorEvent` types are exported.
 
 A build of its own can add two parts to the tool. `buttonRowItem()` gives a Svelte component drawn at the end of the
 row of ways to put Morse code in, and `footer()` one drawn at the bottom; each is given the language being shown
@@ -609,7 +627,7 @@ English; the type checker makes sure of it.
   a minute is S at 13⅓, and TTTTT at 15 is the figure 5 at 5. A file of signals all of one length is read at the speed
   nearer 20 words a minute — correct the box if it guessed wrong.
 - The microphone hears one tone at a time, and noise, other tones and an unsteady hand make it misread. It has been tried
-  in Chrome with recordings fed in as the microphone, not yet with a real microphone or a radio.
+  with a real microphone, and in Chrome and Safari with recordings fed in as the microphone; not yet with a radio.
 - Read back, Morse code comes out in capitals, in one language. Two scripts with no switching signal between them
   (Hangul and kana, say) read back in one, and the tool says so.
 - Vietnamese reads back as its telegraphic spelling (VIEETJ), not with its marks. A cell of letters reads back as its

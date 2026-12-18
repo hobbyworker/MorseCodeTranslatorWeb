@@ -88,8 +88,8 @@ gönderilmez.
 
 <p align="center"><img src="../.github/guide.png" width="720" alt="Japonca açık olan Guide sekmesi: solda diller listesi, her birinin altında kaynağı; sağda tablonun dayandığı belge — Japonya'nın Telsiz İstasyonu İşletme Kuralları'nın Ek Tablo 1'i — ve kana çizelgesi, her biri işaretiyle ve aynı işarete sahip uluslararası harfle birlikte"></p>
 
-Aracın arayüzü ve rehberi şimdilik İngilizce ve Korecedir ve içinde bulundukları sayfanın dilini izler; diğer dillerde
-İngilizce gösterilir. Renkleri cihazın açık veya koyu tema ayarına, sayfa kendi ayarını aktarıyorsa sayfanınkine uyar.
+Aracın arayüzü ve rehberi 22 dilde sunulur ve içinde bulundukları sayfanın dilini izler; diğer dillerde İngilizce
+gösterilir. Renkleri cihazın açık veya koyu tema ayarına, sayfa kendi ayarını aktarıyorsa sayfanınkine uyar.
 
 Bu depodaki kaynak kod MIT lisanslıdır. `src/data/codebook-tables.ts` içindeki iki Çince kod kitabının numaraları,
 Unicode Han Database'den (Unicode License v3) ve CNS 11643 eşleme tablolarından (Open Government Data License, sürüm
@@ -567,18 +567,37 @@ da onlarla birlikte dağıtın.
 - Dil, öğenin ya da en yakın üst öğenin `lang` özniteliğidir — genellikle `<html lang>` — ve onunla birlikte değişir.
   Tarayıcının dili yalnızca hiçbir öğe bir dil bildirmediğinde kullanılır. Diller şunlardır: `en` `ko` `ja` `zh-hans`
   `zh-hant` `id` `es` (İspanya) `es-419` (Latin Amerika) `fr` `pt` (Portekiz) `pt-br` (Brezilya) `vi` `de` `it` `pl`
-  `ru` `th` `ar` `nl` `sv` `tr` `hi`; `zh-TW` veya `pt-BR` gibi etiketler bunlara eşlenir. Arayüz ve rehber şimdilik
-  İngilizce ve Korecedir, diğer dillerde İngilizcedir; ancak sayfanın dili yine de başlangıçtaki Mors kodu dilini seçer.
-  Arapçada araç sağdan sola yerleşir; Mors kodu soldan sağa kalır.
+  `ru` `th` `ar` `nl` `sv` `tr` `hi`; `zh-TW` veya `pt-BR` gibi etiketler bunlara eşlenir. Arayüz ve rehber bu dillerin
+  her birinde sunulur ve sayfanın dili başlangıçtaki Mors kodu dilini de seçer. Arapçada araç sağdan sola yerleşir; Mors
+  kodu soldan sağa kalır.
 - Açık veya koyu tema, CSS `color-scheme` özelliğinden gelir; varsayılan olarak cihazın ayarıdır. Sayfanın koyu modunu
   izlemek için öğeye bir değer verin: `morse-code-translator { color-scheme: inherit; }` sayfanınkini alır, ya da sayfa
   koyuyken `morse-code-translator { color-scheme: dark; }` verin.
 - Öğe, kapsayıcısının ona verdiği genişliği doldurur ve bu genişlik dar olduğunda yerleşimini değiştirir.
 - Hiçbir şey saklanmaz: `localStorage` yok, çerez yok, sayfanın adresinde hiçbir şey yok. Yazılanlar, seçilen ses
   dosyaları ve mikrofonun duydukları sayfa kapanana kadar sayfada kalır ve seçenekler ilk değerlerine döner.
-- Öğe hiçbir olay göndermez.
+- Ziyaretçinin yaptıkları, yukarı doğru yayılan (bubbling) ve composed bir `morse-code-translator` olayı olarak
+  gönderilir. `detail` alanı türleri, dilleri, hızları ve sonuçları taşır; yazılan metni veya Mors kodunu, bir sesi, bir
+  dosyanın adını veya içeriğini ya da mikrofonun duyduklarını asla taşımaz. Yazma, tuşlarla giriş ve hız kaydırıcıları
+  1,5 saniye hareketsiz kaldıktan sonra gönderilir:
 
-`TAG`, `LOCALES`, `isRightToLeft` ve `Locale` türü dışa aktarılır.
+  | `detail.type` | Ne zaman gönderilir                                                                                              | Diğer alanlar                                                                                                                                                                                                              |
+  | ------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `translate`   | Metin kutusuna veya Mors kodu kutusuna elle yazıldı. Boş bir kutu ve aynı dilde aynı yazının tekrarı gönderilmez | `direction` (`encode`, `decode`), `language`, `result` (`ok`; bir şeyin karşılığı yoksa `unknown`)                                                                                                                         |
+  | `language`    | Mors kodu dili değişti                                                                                           | `language`, `how` (`manual`; metne uyarak değiştiyse `automatic`)                                                                                                                                                          |
+  | `play`        | Çalınacak bir şey varken Play'e basıldı                                                                          | `wpm`, `result` (`playing`; tarayıcıda ses yoksa `silent`)                                                                                                                                                                 |
+  | `download`    | WAV dosyası indirildi                                                                                            | `wpm`, `result` (`saved`, `failed`), `format` (`wav`)                                                                                                                                                                      |
+  | `input`       | Tuşlarla veya telgraf anahtarıyla Mors kodu girildi                                                              | `way` (`keys`, `telegraph_key`), `language` ve telgraf anahtarı için okunduğu hâliyle `wpm`                                                                                                                                |
+  | `recording`   | Bir ses dosyası okundu                                                                                           | `result` (`read`, `no_tone`, `unreadable`), okunduysa `wpm`, `format` (`wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `other`)                                                                                                |
+  | `microphone`  | Mikrofon başladı veya durdu                                                                                      | `action` (`start`, `stop`); başlarken `result` (`listening`, `refused`, `missing`, `busy`, `unsupported`), dururken `wpm` (hiçbir şey duyulmadıysa `null`)                                                                 |
+  | `setting`     | Bir seçenek seçildi veya bir hız ayarlandı                                                                       | `setting` (`layout`, `keys`, `notation`, `key_speed`, `listen_speed`) ile `value`, yani seçimin snake case biçimindeki kimliği, örneğin `text_over_morse`; ya da `setting` (`play_wpm`, `key_wpm`, `listen_wpm`) ile `wpm` |
+  | `tab`         | Bir sekme seçildi                                                                                                | `tab` (`translate`, `explain`, `keys`, `telegraph_key`, `recording`, `microphone`)                                                                                                                                         |
+  | `explain`     | Rehberde bir dilin sayfası seçildi                                                                               | `language`, `from` (`list`; Mors kodu dilinin altındaki satırdan açıldıysa `basis`)                                                                                                                                        |
+
+  `language`, `international` ya da dilin kodudur: `ko` `ja` `zh-hans` `zh-hant` `ru` `ar` `th` `es` `fr` `pt` `de` `pl`
+  `nl` `sv` `tr` `vi`.
+
+`TAG`, `EVENT`, `LOCALES`, `isRightToLeft` ile `Locale`, `LanguageTag` ve `TranslatorEvent` türleri dışa aktarılır.
 
 Kendi derlemeniz araca iki parça ekleyebilir. `buttonRowItem()`, Mors kodu girme yollarının sırasının sonunda çizilen
 bir Svelte bileşeni, `footer()` ise en altta çizilen bir bileşen döndürür; her birine gösterilen dil verilir
@@ -625,8 +644,9 @@ anahtarlara sahiptir; bunu tür denetleyicisi denetler.
 - Bazı mesajlar farklı hızlarda tıpatıp aynı duyulur; bu yüzden sesi hiçbir okuma yöntemi onları ayırt edemez: dakikada
   40 kelimedeki TTT, 13⅓'teki S'dir; 15'teki TTTTT de 5'teki 5 rakamıdır. Tüm işaretleri aynı uzunlukta olan bir dosya,
   dakikada 20 kelimeye daha yakın olan hızda okunur — araç yanlış tahmin ettiyse kutuyu düzeltin.
-- Mikrofon bir seferde tek bir ton duyar; gürültü, başka tonlar ve titrek bir el yanlış okumalara yol açar. Mikrofon,
-  Chrome'da mikrofon yerine verilen kayıtlarla denenmiştir; henüz gerçek bir mikrofonla veya bir radyoyla denenmemiştir.
+- Mikrofon bir seferde tek bir ton duyar; gürültü, başka tonlar ve titrek bir el yanlış okumalara yol açar. Mikrofon
+  gerçek bir mikrofonla, Chrome ve Safari'de de mikrofon yerine verilen kayıtlarla denenmiştir; henüz bir radyoyla
+  denenmemiştir.
 - Geri okunduğunda Mors kodu büyük harflerle, tek bir dilde çıkar. Aralarında geçiş işareti olmayan iki yazı sistemi
   (örneğin Hangul ve kana) tek bir dilde geri okunur ve araç bunu belirtir.
 - Vietnamca, aksanlarıyla değil telgraf yazımıyla (VIEETJ) geri okunur. Birden fazla harf içeren bir hücre, ilk harfi

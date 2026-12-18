@@ -8,9 +8,9 @@
 -->
 <script lang="ts">
     import {
-        cellNumber,
+        BOOK_COLUMNS,
+        bookThousands,
         chartGroup,
-        EMPTY_CELL,
         isCodebookLanguage,
         isRightToLeft,
         MORSE_LANGUAGE_IDS,
@@ -43,23 +43,10 @@
     const drawn = $derived(NOTATIONS[notation]);
     const page = $derived(table.pages[view.page]);
 
-    /** The rows of the page's book, a hundred characters each; none for a language with no book, or before it is fetched. */
-    const bookRows = $derived(isCodebookLanguage(view.page) ? (codebooks?.[view.page].rows ?? []) : []);
-    /** The book by thousands: each its hundreds, and a hundred its ten rows of ten. */
-    const thousands = $derived(
-        Array.from({ length: Math.ceil(bookRows.length / 10) }, (_, thousand) =>
-            bookRows.slice(thousand * 10, thousand * 10 + 10).map((row, at) => {
-                const characters = [...row];
-                return {
-                    hundred: thousand * 10 + at,
-                    rows: Array.from({ length: 10 }, (_, ten) => characters.slice(ten * 10, ten * 10 + 10)),
-                };
-            }),
-        ),
-    );
+    /** The page's book by thousands; none for a language with no book, or before it is fetched. */
+    const thousands = $derived(isCodebookLanguage(view.page) && codebooks ? bookThousands(codebooks[view.page]) : []);
     /** The thousands unfolded: a folded one draws none of its cells. */
     let unfolded: Record<string, boolean> = $state({});
-    const COLUMNS = [...Array(10).keys()];
 
     function chosen(value: string): void {
         const language = MORSE_LANGUAGE_IDS.find((each) => each === value);
@@ -179,36 +166,28 @@
                 {/if}
             {:else if "codebook" in block}
                 <div class="book" lang={view.page === "chineseSimplified" ? "zh-Hans" : "zh-Hant"}>
-                    {#each thousands as hundreds (hundreds[0]?.hundred)}
-                        {@const first = hundreds[0]?.hundred ?? 0}
-                        {@const last = hundreds.at(-1)?.hundred ?? first}
-                        {@const name = `${view.page}-${first}`}
+                    {#each thousands as thousand (thousand.first)}
+                        {@const name = `${view.page}-${thousand.first}`}
                         <details ontoggle={(event) => (unfolded[name] = event.currentTarget.open)}>
-                            <summary><span dir="ltr">{cellNumber(first, 0)}–{cellNumber(last, 99)}</span></summary>
+                            <summary><span dir="ltr">{thousand.first}–{thousand.last}</span></summary>
                             {#if unfolded[name]}
                                 <div class="hundreds">
-                                    {#each hundreds as hundred (hundred.hundred)}
+                                    {#each thousand.hundreds as hundred (hundred.hundred)}
                                         <table dir="ltr">
                                             <thead>
                                                 <tr>
                                                     <td></td>
-                                                    {#each COLUMNS as column (column)}<th scope="col">
+                                                    {#each BOOK_COLUMNS as column (column)}<th scope="col">
                                                             {column}
                                                         </th>{/each}
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {#each hundred.rows as row, ten (ten)}
+                                                {#each hundred.rows as row (row.figures)}
                                                     <tr>
-                                                        <th scope="row">
-                                                            {cellNumber(hundred.hundred, ten * 10).slice(0, 3)}
-                                                        </th>
-                                                        {#each row as character, at (at)}
-                                                            <td>
-                                                                {character === EMPTY_CELL
-                                                                    ? ""
-                                                                    : character.normalize("NFC")}
-                                                            </td>
+                                                        <th scope="row">{row.figures}</th>
+                                                        {#each row.cells as character, at (at)}
+                                                            <td>{character ?? ""}</td>
                                                         {/each}
                                                     </tr>
                                                 {/each}

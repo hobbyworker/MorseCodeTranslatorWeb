@@ -92,9 +92,9 @@ dipilih, dan apa yang didengar mikrofon tidak pernah dikirim ke mana pun.
 
 <p align="center"><img src="../.github/guide.png" width="720" alt="Tab Guide yang terbuka pada bahasa Jepang: daftar bahasa di kiri, masing-masing dengan sumbernya di bawahnya; di kanan, apa yang diikuti tabelnya — Tabel Lampiran 1 Peraturan Operasi Stasiun Radio Jepang — dan bagan kana, masing-masing dengan sinyalnya dan huruf internasional yang memiliki sinyal yang sama"></p>
 
-Antarmuka alat ini dan panduannya untuk saat ini tersedia dalam bahasa Inggris dan Korea, dan mengikuti bahasa halaman
-tempatnya berada; bahasa lain mendapat bahasa Inggris. Warnanya mengikuti setelan terang atau gelap perangkat, atau
-setelan halaman jika halaman meneruskannya.
+Antarmuka alat ini dan panduannya tersedia dalam 22 bahasa, dan mengikuti bahasa halaman tempatnya berada; bahasa lain
+mendapat bahasa Inggris. Warnanya mengikuti setelan terang atau gelap perangkat, atau setelan halaman jika halaman
+meneruskannya.
 
 Kode sumber di repositori ini berlisensi MIT. Nomor-nomor dari dua buku kode Tionghoa di `src/data/codebook-tables.ts`
 adalah data yang diambil dari Unicode Han Database (Unicode License v3) dan tabel pemetaan CNS 11643 (Open Government
@@ -581,9 +581,8 @@ Elemen ini tidak memiliki atribut sendiri.
   bersamanya. Bahasa browser hanya dipakai jika tidak ada elemen yang menyatakan bahasa. Bahasa yang tersedia adalah
   `en` `ko` `ja` `zh-hans` `zh-hant` `id` `es` (Spanyol) `es-419` (Amerika Latin) `fr` `pt` (Portugal) `pt-br` (Brasil)
   `vi` `de` `it` `pl` `ru` `th` `ar` `nl` `sv` `tr` `hi`; tag seperti `zh-TW` atau `pt-BR` dipetakan ke bahasa yang
-  sesuai. Antarmuka dan panduan untuk saat ini tersedia dalam bahasa Inggris dan Korea, dan dalam bahasa Inggris untuk
-  bahasa lainnya, tetapi bahasa halaman tetap menentukan bahasa kode Morse pada awalnya. Dalam bahasa Arab, alat ini
-  ditata dari kanan ke kiri, dengan kode Morse tetap dari kiri ke kanan.
+  sesuai. Antarmuka dan panduan tersedia dalam setiap bahasa tersebut, dan bahasa halaman juga menentukan bahasa kode
+  Morse pada awalnya. Dalam bahasa Arab, alat ini ditata dari kanan ke kiri, dengan kode Morse tetap dari kiri ke kanan.
 - Terang atau gelap ditentukan oleh `color-scheme` CSS, yang secara bawaan mengikuti setelan perangkat. Untuk mengikuti
   mode gelap halaman, beri elemen itu `color-scheme`: `morse-code-translator { color-scheme: inherit; }` mengambil milik
   halaman, atau `morse-code-translator { color-scheme: dark; }` selama halaman dalam mode gelap.
@@ -591,9 +590,28 @@ Elemen ini tidak memiliki atribut sendiri.
 - Tidak ada yang disimpan: tidak ada `localStorage`, tidak ada cookie, tidak ada apa pun di alamat halaman. Apa yang
   diketik, file audio yang dipilih, dan apa yang didengar mikrofon tetap berada di halaman sampai halaman ditutup, dan
   opsi-opsinya kembali ke nilai awal.
-- Elemen ini tidak mengirim event apa pun.
+- Apa yang dilakukan pengunjung dikirim sebagai event `morse-code-translator` yang bubbling dan composed. `detail`-nya
+  berisi jenis, bahasa, kecepatan, dan hasil, tidak pernah teks atau kode Morse yang ditulis, suara, nama atau isi file,
+  ataupun apa yang didengar mikrofon. Pengetikan, penekanan tombol, dan penggeser kecepatan dikirim setelah diam selama
+  1,5 detik:
 
-`TAG`, `LOCALES`, `isRightToLeft`, dan tipe `Locale` diekspor.
+  | `detail.type` | Dikirim saat                                                                                                                                   | Field lain                                                                                                                                                                                                     |
+  | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `translate`   | Kotak Text atau kotak Morse code ditulisi secara manual. Kotak kosong, dan tulisan yang sama dalam bahasa yang sama sekali lagi, tidak dikirim | `direction` (`encode`, `decode`), `language`, `result` (`ok`, atau `unknown` jika ada yang tidak punya padanan)                                                                                                |
+  | `language`    | Bahasa kode Morse berubah                                                                                                                      | `language`, `how` (`manual`, atau `automatic` jika berubah mengikuti teks)                                                                                                                                     |
+  | `play`        | Play ditekan saat ada yang bisa diputar                                                                                                        | `wpm`, `result` (`playing`, atau `silent` jika browser tidak bersuara)                                                                                                                                         |
+  | `download`    | File WAV diunduh                                                                                                                               | `wpm`, `result` (`saved`, `failed`), `format` (`wav`)                                                                                                                                                          |
+  | `input`       | Kode Morse dimasukkan lewat tombol atau kunci telegraf                                                                                         | `way` (`keys`, `telegraph_key`), `language`, dan untuk kunci telegraf, `wpm` sebagaimana terbaca                                                                                                               |
+  | `recording`   | File audio dibaca                                                                                                                              | `result` (`read`, `no_tone`, `unreadable`), `wpm` jika terbaca, `format` (`wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `other`)                                                                                 |
+  | `microphone`  | Mikrofon dimulai atau dihentikan                                                                                                               | `action` (`start`, `stop`); saat dimulai `result` (`listening`, `refused`, `missing`, `busy`, `unsupported`), saat dihentikan `wpm` (`null` jika tidak ada yang terdengar)                                     |
+  | `setting`     | Sebuah opsi dipilih, atau kecepatan diatur                                                                                                     | `setting` (`layout`, `keys`, `notation`, `key_speed`, `listen_speed`) dengan `value`, id pilihan dalam snake case seperti `text_over_morse`; atau `setting` (`play_wpm`, `key_wpm`, `listen_wpm`) dengan `wpm` |
+  | `tab`         | Sebuah tab dipilih                                                                                                                             | `tab` (`translate`, `explain`, `keys`, `telegraph_key`, `recording`, `microphone`)                                                                                                                             |
+  | `explain`     | Halaman sebuah bahasa di panduan dipilih                                                                                                       | `language`, `from` (`list`, atau `basis` untuk baris di bawah bahasa kode Morse)                                                                                                                               |
+
+  `language` berisi `international` atau kode bahasanya: `ko` `ja` `zh-hans` `zh-hant` `ru` `ar` `th` `es` `fr` `pt`
+  `de` `pl` `nl` `sv` `tr` `vi`.
+
+`TAG`, `EVENT`, `LOCALES`, `isRightToLeft`, serta tipe `Locale`, `LanguageTag`, dan `TranslatorEvent` diekspor.
 
 Build buatan sendiri dapat menambahkan dua bagian ke alat ini. `buttonRowItem()` mengembalikan komponen Svelte yang
 digambar di ujung deretan cara memasukkan kode Morse, dan `footer()` komponen yang digambar di bagian paling bawah;
@@ -642,8 +660,8 @@ yang sama dengan bahasa Inggris; pemeriksa tipe memastikannya.
   sinyalnya sama panjang dibaca pada kecepatan yang lebih dekat ke 20 kata per menit — perbaiki isi kotaknya jika
   tebakannya salah.
 - Mikrofon mendengar satu nada dalam satu waktu, dan derau, nada lain, serta tangan yang tidak ajek membuatnya salah
-  membaca. Mikrofon sudah dicoba di Chrome dengan rekaman yang dimasukkan sebagai mikrofon, belum dengan mikrofon
-  sungguhan atau radio.
+  membaca. Mikrofon sudah dicoba dengan mikrofon sungguhan, dan di Chrome serta Safari dengan rekaman yang dimasukkan
+  sebagai mikrofon; belum dengan radio.
 - Saat dibaca kembali, kode Morse keluar dalam huruf kapital, dalam satu bahasa. Dua aksara tanpa sinyal peralihan di
   antaranya (misalnya Hangul dan kana) dibaca kembali dalam satu bahasa, dan alat ini memberitahukannya.
 - Bahasa Vietnam dibaca kembali sebagai ejaan telegrafnya (VIEETJ), bukan dengan tanda-tandanya. Sel berisi beberapa

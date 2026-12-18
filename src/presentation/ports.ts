@@ -3,6 +3,7 @@
 // these by their shape — it cannot import this layer — and the composition root's compiler checks they fit.
 
 import type { CodebookTables, Tone } from "$domain";
+import type { RecordingFormat } from "./events";
 import type { PageReading } from "./language";
 
 /** A timeline being played. */
@@ -33,14 +34,16 @@ export interface Samples {
 
 /** Files saved on the device. */
 export interface Downloads {
-    /** Saves `bytes` as a file named `name` of `type`. Call it inside the press. Says whether the browser took it. */
-    save(bytes: Uint8Array, name: string, type: string): boolean;
+    /** Saves `samples`, `rate` a second, as a sound file. Call it inside the press. Says whether the browser took it. */
+    saveSound(samples: Int16Array, rate: number): boolean;
 }
 
 /** Sound files, `F` the platform's file. */
 export interface SoundFiles<F> {
     /** The samples of `file`, or null when the browser cannot read it as sound. Never rejects. */
     read(file: F): Promise<Samples | null>;
+    /** The kind of sound file `file` is, by its type or the end of its name. */
+    formatOf(file: F): RecordingFormat;
 }
 
 /** Why the microphone is not heard: no microphone here, refused, none found, or in use elsewhere. */

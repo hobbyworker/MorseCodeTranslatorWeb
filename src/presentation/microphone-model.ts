@@ -3,6 +3,7 @@
 
 import { ToneListener, type KeySpeed } from "$domain";
 import type { BoxesModel } from "./boxes-model";
+import type { TranslatorEvent } from "./events";
 import type { Hearing, Microphone, MicrophoneFailure } from "./ports";
 import { Store } from "./store";
 
@@ -11,13 +12,15 @@ export type MicrophonePhase = "off" | "starting" | "on" | "failed";
 
 export interface MicrophoneView {
     readonly phase: MicrophonePhase;
+    /** Listening, or opening to listen: the button stops it. */
+    readonly listening: boolean;
     readonly reason: MicrophoneFailure | null;
     /** The tone's pitch, in Hz, once found; the speed, in words a minute, once a mark is heard. */
     readonly frequency: number | null;
     readonly wpm: number | null;
 }
 
-const OFF: MicrophoneView = { phase: "off", reason: null, frequency: null, wpm: null };
+const OFF: MicrophoneView = { phase: "off", listening: false, reason: null, frequency: null, wpm: null };
 
 export class MicrophoneModel {
     readonly #microphone: Microphone;
@@ -30,16 +33,23 @@ export class MicrophoneModel {
     #letter = "";
     #speed: KeySpeed;
 
-    constructor(microphone: Microphone, boxes: BoxesModel, speed: KeySpeed) {
+    readonly #count: (event: TranslatorEvent) => void;
+
+    constructor(
+        microphone: Microphone,
+        boxes: BoxesModel,
+        speed: KeySpeed,
+        count: (event: TranslatorEvent) => void = () => {},
+    ) {
         this.#microphone = microphone;
         this.#boxes = boxes;
         this.#speed = speed;
+        this.#count = count;
     }
 
     /** Whether it is listening, or opening to listen. */
     get listening(): boolean {
-        const phase = this.#store.view.phase;
-        return phase === "starting" || phase === "on";
+        return this.#store.view.listening;
     }
 
     /** Reads at `speed` from now on — what is being heard too, its letter settled as it reads now. */
@@ -62,11 +72,13 @@ export class MicrophoneModel {
         const attempt = ++this.#attempt;
         this.#listener = null;
         this.#letter = "";
-        this.#store.set({ ...OFF, phase: "starting" });
+        this.#store.set({ ...OFF, phase: "starting", listening: true });
         void this.#listen(attempt);
     }
 
     stop(): void {
+        if (this.#store.view.phase === "on")
+            this.#count({ type: "microphone", action: "stop", wpm: this.#store.view.wpm });
         this.#attempt += 1;
         this.#hearing?.stop();
         this.#hearing = null;
@@ -89,10 +101,12 @@ export class MicrophoneModel {
         }
         if (!result.ok) {
             this.#store.set({ ...OFF, phase: "failed", reason: result.reason });
+            this.#count({ type: "microphone", action: "start", result: result.reason });
             return;
         }
         this.#hearing = result.hearing;
-        this.#store.set({ ...this.#store.view, phase: "on" });
+        this.#store.set({ ...this.#store.view, phase: "on", listening: true });
+        this.#count({ type: "microphone", action: "start", result: "listening" });
     }
 
     #heard(attempt: number, samples: Float32Array, rate: number): void {

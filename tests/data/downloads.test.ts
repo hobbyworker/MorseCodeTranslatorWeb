@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BrowserDownloads, KEEP_DOWNLOAD_FOR } from "$data";
+import { BrowserDownloads, KEEP_DOWNLOAD_FOR, waveFile } from "$data";
 
 describe("downloads", () => {
     const setup = () => {
@@ -50,6 +50,15 @@ describe("downloads", () => {
         expect(delays).toEqual([KEEP_DOWNLOAD_FOR]);
         later[0]!();
         expect(revoked).toEqual(["blob:1"]);
+    });
+
+    it("save the sound as a WAVE file named for it", async () => {
+        const { downloads, clicked, blobs } = setup();
+        const samples = Int16Array.of(0, 1, -1);
+        expect(downloads.saveSound(samples, 8000)).toBe(true);
+        expect(clicked).toEqual([{ href: "blob:1", download: "morse-code.wav" }]);
+        expect(blobs[0]!.type).toBe("audio/wav");
+        expect(new Uint8Array(await blobs[0]!.arrayBuffer())).toEqual(waveFile(samples, 8000));
     });
 
     it("say so when the browser will not save", () => {

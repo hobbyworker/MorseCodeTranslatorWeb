@@ -4,6 +4,7 @@
 export { BrowserAudioFiles, type OfflineContextMaker, type SoundSamples } from "./audio-files";
 export { BundledCodebooks } from "./codebooks";
 export { BrowserDownloads, KEEP_DOWNLOAD_FOR, type DownloadPage, type LaterTimers, type ObjectUrls } from "./downloads";
+export { WAVE_NAME, WAVE_TYPE, waveFile } from "./wave-file";
 export {
     BrowserMicrophone,
     type Hearing,

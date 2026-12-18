@@ -8,6 +8,7 @@ import type {
     Downloads,
     Microphone,
     MicrophoneFailure,
+    RecordingFormat,
     Samples,
     Sound,
     SoundFiles,
@@ -61,12 +62,12 @@ export class FakeSound implements Sound {
 
 /** Downloads kept in a list; `refuse` makes the browser not take them. */
 export class FakeDownloads implements Downloads {
-    saved: { bytes: Uint8Array; name: string; type: string }[] = [];
+    saved: { samples: Int16Array; rate: number }[] = [];
     refuse = false;
 
-    save(bytes: Uint8Array, name: string, type: string): boolean {
+    saveSound(samples: Int16Array, rate: number): boolean {
         if (this.refuse) return false;
-        this.saved.push({ bytes, name, type });
+        this.saved.push({ samples, rate });
         return true;
     }
 }
@@ -110,6 +111,11 @@ export class FakeFiles implements SoundFiles<string> {
 
     read(file: string): Promise<Samples | null> {
         return Promise.resolve(this.#files.get(file) ?? null);
+    }
+
+    /** By the end of the name, as the browser's does when the file has no type. */
+    formatOf(file: string): RecordingFormat {
+        return file.endsWith(".wav") ? "wav" : file.endsWith(".mp3") ? "mp3" : "other";
     }
 }
 

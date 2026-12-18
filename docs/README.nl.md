@@ -91,9 +91,9 @@ worden nooit ergens naartoe gestuurd.
 
 <p align="center"><img src="../.github/guide.png" width="720" alt="Het tabblad Guide, geopend op Japans: links de lijst met talen, elk met de bron eronder; rechts wat de tabel volgt – bijgevoegde tabel 1 van de Japanse bedrijfsregels voor radiostations – en het overzicht van de kana, elk met het signaal en de internationale letter die hetzelfde signaal heeft"></p>
 
-De interface van de tool en de uitleg zijn voorlopig in het Engels en het Koreaans, en volgen de taal van de pagina
-waarin ze staan; voor andere talen wordt Engels gebruikt. De kleuren volgen de instelling van het apparaat voor licht of
-donker, of die van de pagina zelf wanneer de pagina die doorgeeft.
+De interface van de tool en de uitleg zijn beschikbaar in 22 talen en volgen de taal van de pagina waarin ze staan; voor
+andere talen wordt Engels gebruikt. De kleuren volgen de instelling van het apparaat voor licht of donker, of die van de
+pagina zelf wanneer de pagina die doorgeeft.
 
 De broncode in deze repository valt onder de MIT-licentie. De nummers van de twee Chinese codeboeken in
 `src/data/codebook-tables.ts` zijn gegevens uit de Unicode Han Database (Unicode License v3) en de koppeltabellen van
@@ -586,9 +586,8 @@ Het element heeft geen eigen attributen.
   Alleen als geen enkel element een taal opgeeft, wordt de taal van de browser gebruikt. De talen zijn `en` `ko` `ja`
   `zh-hans` `zh-hant` `id` `es` (Spanje) `es-419` (Latijns-Amerika) `fr` `pt` (Portugal) `pt-br` (Brazilië) `vi` `de`
   `it` `pl` `ru` `th` `ar` `nl` `sv` `tr` `hi`; tags zoals `zh-TW` of `pt-BR` worden omgezet. De interface en de uitleg
-  zijn voorlopig in het Engels en het Koreaans, en in de andere talen in het Engels, maar de taal van de pagina bepaalt
-  nog steeds met welke morsecodetaal wordt begonnen. In het Arabisch is de tool van rechts naar links opgemaakt,
-  terwijl morsecode van links naar rechts blijft.
+  zijn beschikbaar in elk van deze talen, en de taal van de pagina bepaalt ook met welke morsecodetaal wordt begonnen.
+  In het Arabisch is de tool van rechts naar links opgemaakt, terwijl morsecode van links naar rechts blijft.
 - Licht of donker komt van de CSS-eigenschap `color-scheme`, standaard de instelling van het apparaat. Om de donkere
   modus van de pagina te volgen, geef je het element een eigen waarde: `morse-code-translator { color-scheme: inherit; }`
   neemt die van de pagina over, of `morse-code-translator { color-scheme: dark; }` zolang de pagina donker is.
@@ -596,9 +595,28 @@ Het element heeft geen eigen attributen.
 - Er wordt niets bewaard: geen `localStorage`, geen cookies, niets in het adres van de pagina. Wat er wordt getypt, de
   gekozen audiobestanden en wat de microfoon hoort, blijven in de pagina tot die wordt gesloten, en de opties gaan terug
   naar hun beginwaarden.
-- Het element verstuurt geen events.
+- Wat de bezoeker doet, wordt verstuurd als een `morse-code-translator`-event dat opborrelt (bubbling) en composed is.
+  De `detail` ervan bevat soorten, talen, snelheden en resultaten, nooit de geschreven tekst of morsecode, een geluid,
+  de naam of inhoud van een bestand, of wat de microfoon hoort. Typen, seinen en de snelheidsschuifregelaars worden
+  verstuurd zodra ze 1,5 seconde stilstaan:
 
-`TAG`, `LOCALES`, `isRightToLeft` en het type `Locale` worden geëxporteerd.
+  | `detail.type` | Verstuurd wanneer                                                                                                                             | Andere velden                                                                                                                                                                                              |
+  | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `translate`   | Er is met de hand in het tekstvak of het morsecodevak geschreven. Een leeg vak, en hetzelfde nog eens in dezelfde taal, worden niet verstuurd | `direction` (`encode`, `decode`), `language`, `result` (`ok`, of `unknown` als iets geen tegenhanger had)                                                                                                  |
+  | `language`    | De morsecodetaal is veranderd                                                                                                                 | `language`, `how` (`manual`, of `automatic` als die de tekst volgde)                                                                                                                                       |
+  | `play`        | Er is op Play gedrukt terwijl er iets af te spelen was                                                                                        | `wpm`, `result` (`playing`, of `silent` als de browser geen geluid heeft)                                                                                                                                  |
+  | `download`    | Het WAV-bestand is gedownload                                                                                                                 | `wpm`, `result` (`saved`, `failed`), `format` (`wav`)                                                                                                                                                      |
+  | `input`       | Er is morsecode ingevoerd met de toetsen of de seinsleutel                                                                                    | `way` (`keys`, `telegraph_key`), `language`, en bij de seinsleutel `wpm` zoals gelezen                                                                                                                     |
+  | `recording`   | Er is een audiobestand gelezen                                                                                                                | `result` (`read`, `no_tone`, `unreadable`), `wpm` als het gelezen is, `format` (`wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `other`)                                                                       |
+  | `microphone`  | De microfoon is gestart of gestopt                                                                                                            | `action` (`start`, `stop`); bij het starten `result` (`listening`, `refused`, `missing`, `busy`, `unsupported`), bij het stoppen `wpm` (`null` als er niets gehoord is)                                    |
+  | `setting`     | Er is een optie gekozen of een snelheid ingesteld                                                                                             | `setting` (`layout`, `keys`, `notation`, `key_speed`, `listen_speed`) met `value`, de id van de keuze in snake case, zoals `text_over_morse`; of `setting` (`play_wpm`, `key_wpm`, `listen_wpm`) met `wpm` |
+  | `tab`         | Er is een tabblad gekozen                                                                                                                     | `tab` (`translate`, `explain`, `keys`, `telegraph_key`, `recording`, `microphone`)                                                                                                                         |
+  | `explain`     | De pagina van een taal in de uitleg is gekozen                                                                                                | `language`, `from` (`list`, of `basis` voor de regel onder de morsecodetaal)                                                                                                                               |
+
+  `language` is `international` of de code van de taal: `ko` `ja` `zh-hans` `zh-hant` `ru` `ar` `th` `es` `fr` `pt` `de`
+  `pl` `nl` `sv` `tr` `vi`.
+
+`TAG`, `EVENT`, `LOCALES`, `isRightToLeft` en de typen `Locale`, `LanguageTag` en `TranslatorEvent` worden geëxporteerd.
 
 Een eigen build kan twee onderdelen aan de tool toevoegen. `buttonRowItem()` geeft een Svelte-component die aan het eind
 van de rij met manieren om morsecode in te voeren wordt getekend, en `footer()` een component die helemaal onderaan
@@ -648,8 +666,8 @@ sleutels als het Engels; de typechecker controleert dat.
   met signalen die allemaal even lang zijn, wordt gelezen op de snelheid die dichter bij 20 woorden per minuut ligt –
   corrigeer het vak als dat verkeerd is geraden.
 - De microfoon hoort één toon tegelijk, en ruis, andere tonen en een onvaste hand zorgen ervoor dat hij verkeerd leest.
-  Hij is uitgeprobeerd in Chrome met opnamen die als microfoon werden ingevoerd, nog niet met een echte microfoon of een
-  radio.
+  Hij is uitgeprobeerd met een echte microfoon, en in Chrome en Safari met opnamen die als microfoon werden ingevoerd;
+  nog niet met een radio.
 - Bij het teruglezen komt morsecode eruit in hoofdletters, in één taal. Twee schriften zonder omschakelsignaal ertussen
   (bijvoorbeeld Hangul en kana) worden in één ervan teruggelezen, en de tool zegt dat.
 - Vietnamees wordt teruggelezen in de telegrafische spelling (VIEETJ), niet met de diakritische tekens. Een cel met

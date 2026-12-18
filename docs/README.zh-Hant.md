@@ -80,7 +80,7 @@
 
 <p align="center"><img src="../.github/guide.png" width="720" alt="開啟日文頁面的「Guide」分頁：左側是語言清單，每種語言下方註有出處；右側是該電碼表所依據的文件——日本《無線局運用規則》附表第1號——以及假名表，每個假名都附有它的信號和具有相同信號的國際電碼字母"></p>
 
-工具的介面和說明目前只有英文和韓文，並跟隨所在頁面的語言；其他語言會顯示英文。
+工具的介面和說明提供22種語言，並跟隨所在頁面的語言；其他語言會顯示英文。
 配色跟隨裝置的淺色或深色設定，頁面傳遞自己的設定時則跟隨頁面。
 
 本儲存庫的原始碼採用MIT授權條款。`src/data/codebook-tables.ts`中兩本中文電碼本的編號是取自
@@ -482,17 +482,35 @@ npm run build   # dist/morse-code-translator.js、它的chunk，以及THIRD_PART
 - 語言取自元素的`lang`，沒有的話則取自最近的祖先元素（通常是`<html lang>`），並隨之改變。只有在沒有任何元素宣告語言時，
   才會使用瀏覽器的語言。支援的語言有`en` `ko` `ja` `zh-hans` `zh-hant` `id` `es`（西班牙）`es-419`（拉丁美洲）
   `fr` `pt`（葡萄牙）`pt-br`（巴西）`vi` `de` `it` `pl` `ru` `th` `ar` `nl` `sv` `tr` `hi`；
-  `zh-TW`或`pt-BR`這類標籤會對應到相符的語言。介面和說明目前只有英文和韓文，其他語言會顯示英文，
-  但頁面的語言仍會決定一開始的摩斯電碼的語言。在阿拉伯文中，本工具會由右至左排版，摩斯電碼則維持由左至右。
+  `zh-TW`或`pt-BR`這類標籤會對應到相符的語言。介面和說明都提供這些語言，頁面的語言也會決定一開始的摩斯電碼的語言。
+  在阿拉伯文中，本工具會由右至左排版，摩斯電碼則維持由左至右。
 - 淺色或深色由CSS的`color-scheme`決定，預設跟隨裝置的設定。要跟隨頁面的深色模式，請為元素指定`color-scheme`：
   `morse-code-translator { color-scheme: inherit; }`會沿用頁面的設定，
   也可以在頁面為深色時套用`morse-code-translator { color-scheme: dark; }`。
 - 元素會填滿容器給它的寬度，寬度較窄時會重新排列版面。
 - 不保存任何東西：不使用`localStorage`、不使用Cookie，也不在頁面的網址中寫入任何內容。輸入的文字、
   選擇的音訊檔和麥克風聽到的聲音都只留在頁面中，直到頁面關閉，選項也會恢復為初始值。
-- 元素不會送出任何事件。
+- 訪客的操作會以`morse-code-translator`事件送出，此事件會冒泡，並且是composed的。`detail`只包含種類、語言、速度和結果，
+  絕不包含寫下的文字或摩斯電碼、聲音、檔案的名稱或內容，也不包含麥克風聽到的聲音。輸入文字、
+  用按鍵或電鍵輸入以及拖動速度滑桿，都會在停下1.5秒後才送出：
 
-`TAG`、`LOCALES`、`isRightToLeft`以及`Locale`型別都有匯出。
+  | `detail.type` | 送出時機                                                                                     | 其他欄位                                                                                                                                                                                        |
+  | ------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `translate`   | 手動在「Text」框或「Morse code」框中書寫時。框為空時，或以同一語言再次寫入相同內容時，不送出 | `direction`（`encode`、`decode`）、`language`、`result`（`ok`；有內容無法對應時為`unknown`）                                                                                                    |
+  | `language`    | 摩斯電碼的語言改變時                                                                         | `language`、`how`（`manual`；隨文字自動改變時為`automatic`）                                                                                                                                    |
+  | `play`        | 有內容可播放時按下「Play」                                                                   | `wpm`、`result`（`playing`；瀏覽器沒有聲音時為`silent`）                                                                                                                                        |
+  | `download`    | 下載WAV檔時                                                                                  | `wpm`、`result`（`saved`、`failed`）、`format`（`wav`）                                                                                                                                         |
+  | `input`       | 用按鍵或電鍵輸入摩斯電碼時                                                                   | `way`（`keys`、`telegraph_key`）、`language`；電鍵另有讀取到的`wpm`                                                                                                                             |
+  | `recording`   | 讀取音訊檔時                                                                                 | `result`（`read`、`no_tone`、`unreadable`）、讀出時的`wpm`、`format`（`wav`、`mp3`、`m4a`、`ogg`、`webm`、`flac`、`other`）                                                                     |
+  | `microphone`  | 麥克風開始或停止時                                                                           | `action`（`start`、`stop`）；開始時有`result`（`listening`、`refused`、`missing`、`busy`、`unsupported`），停止時有`wpm`（什麼都沒聽到時為`null`）                                              |
+  | `setting`     | 選擇了選項或設定了速度時                                                                     | `setting`（`layout`、`keys`、`notation`、`key_speed`、`listen_speed`）和`value`，即所選項目的ID的蛇形命名形式，例如`text_over_morse`；或`setting`（`play_wpm`、`key_wpm`、`listen_wpm`）和`wpm` |
+  | `tab`         | 選擇了分頁時                                                                                 | `tab`（`translate`、`explain`、`keys`、`telegraph_key`、`recording`、`microphone`）                                                                                                             |
+  | `explain`     | 在「Guide」中選擇了某種語言的頁面時                                                          | `language`、`from`（`list`；從摩斯電碼的語言下方那一行開啟時為`basis`）                                                                                                                         |
+
+  `language`是`international`或該語言的代碼：`ko` `ja` `zh-hans` `zh-hant` `ru` `ar` `th` `es` `fr` `pt` `de` `pl` `nl`
+  `sv` `tr` `vi`。
+
+`TAG`、`EVENT`、`LOCALES`、`isRightToLeft`以及`Locale`、`LanguageTag`和`TranslatorEvent`型別都有匯出。
 
 自行建置的版本可以為本工具加上兩個部分。`buttonRowItem()`回傳的Svelte元件會繪製在輸入摩斯電碼的方式那一列的末端，
 `footer()`回傳的元件則繪製在最底部；兩者都會收到目前顯示的語言（`{ language }`，即`PartProps`型別），
@@ -538,8 +556,8 @@ index.html          示範頁面
 - 有些訊息在不同的速度下聽起來完全相同，因此任何對聲音的讀取都無法區分它們：每分鐘40個詞的TTT就是每分鐘13⅓個詞的S，
   每分鐘15個詞的TTTTT就是每分鐘5個詞的數字5。所有信號長度都相同的檔案，依較接近每分鐘20個詞的速度讀取——
   如果猜錯了，請修改框中的內容。
-- 麥克風一次只能聽一個音調，雜訊、其他音調和不穩定的手法都會導致讀錯。它已在Chrome中把錄音當成麥克風輸入試用過，
-  還沒有用真實的麥克風或無線電臺試過。
+- 麥克風一次只能聽一個音調，雜訊、其他音調和不穩定的手法都會導致讀錯。它已用真實的麥克風試用過，
+  也已在Chrome和Safari中把錄音當成麥克風輸入試用過；還沒有用無線電臺試過。
 - 讀回時，摩斯電碼以大寫字母、以一種語言輸出。兩種之間沒有切換信號的文字（例如諺文和假名）會依一種語言讀回，
   工具會說明這一點。
 - 越南文讀回為它的電報拼寫（VIEETJ），不帶符號。一格中有多個字母時，讀回為該格的第一個字母

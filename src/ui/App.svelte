@@ -12,6 +12,7 @@
         INPUT_WAYS,
         KEY_PADS,
         KEY_SPEEDS,
+        setsSpeed,
         LAYOUT_SHAPES,
         MORSE_LANGUAGE_IDS,
         notate,
@@ -253,7 +254,7 @@
                                     {/each}
                                 </select>
                             </label>
-                            <button type="button" class="basis" onclick={() => tool.explain($boxes.language)}>
+                            <button type="button" class="basis" onclick={() => tool.explain($boxes.language, "basis")}>
                                 <!-- The last character and the arrow are kept on one line. -->
                                 {basis[0]}<span class="keep">
                                     {basis[1]}<svg class="go" viewBox="0 0 16 16" aria-hidden="true">
@@ -382,7 +383,7 @@
                                     chosen={$choices.keySpeed}
                                     choose={(id) => choices.choose("keySpeed", id)}
                                 />
-                                {#if $choices.keySpeed === "fixed"}
+                                {#if setsSpeed($choices.keySpeed)}
                                     <Speed
                                         label={t("telegraphWpm")}
                                         value={$choices.keyWpm}
@@ -402,7 +403,7 @@
                                     chosen={$choices.listenSpeed}
                                     choose={(id) => choices.choose("listenSpeed", id)}
                                 />
-                                {#if $choices.listenSpeed === "fixed"}
+                                {#if setsSpeed($choices.listenSpeed)}
                                     <Speed
                                         label={t("listenWpm")}
                                         value={$choices.listenWpm}
@@ -424,6 +425,13 @@
 <style>
     /* Light or dark is the CSS colour scheme the page gives the element — `morse-code-translator { color-scheme:
        inherit; }` passes the page's on — and else the device's setting. */
+    :global(:host) {
+        display: block;
+        color-scheme: light dark;
+    }
+
+    /* The colours, for the translator and the parts a build adds (they read the same properties). The font is the
+       page's; what else the page would pass in — its alignment — the translator sets for itself. */
     .mct {
         --mct-fg: light-dark(#1d1d1f, #f5f5f7);
         --mct-dim: light-dark(#6e6e73, #a1a1a6);
@@ -441,12 +449,27 @@
 
         display: block;
         color: var(--mct-fg);
-        font:
-            15px/1.5 system-ui,
-            -apple-system,
-            "Segoe UI",
-            sans-serif;
+        font: inherit;
+        line-height: 1.5;
+        text-align: start;
         container-type: inline-size;
+    }
+
+    /* A browser without light-dark(): the light colours. */
+    @supports not (color: light-dark(#000, #fff)) {
+        .mct {
+            --mct-fg: #1d1d1f;
+            --mct-dim: #6e6e73;
+            --mct-line: #d2d2d7;
+            --mct-tint: #f5f5f7;
+            --mct-field: #ffffff;
+            --mct-accent: #0071e3;
+            --mct-on-accent: #ffffff;
+            --mct-ok: #1a7f37;
+            --mct-problem: #c42b1c;
+            --mct-raised: #ffffff;
+            --mct-shadow-raised: 0 8px 28px rgb(0 0 0 / 0.14);
+        }
     }
 
     /* Side by side, each box takes five rows of the boxes' grid — its name, its field, two rows of tools and a note — so
@@ -458,10 +481,12 @@
         gap: 0 14px;
     }
 
+    /* The box's one column is as wide as the box: what is in it folds rather than widen it. */
     .box {
         display: grid;
         grid-row: span 5;
         grid-template-rows: subgrid;
+        grid-template-columns: minmax(0, 1fr);
         row-gap: 0;
         min-width: 0;
     }
@@ -539,12 +564,16 @@
 
     /* Beneath the text box: the language Morse is read back in, and under it what its code rests on. */
     .text-tools {
+        grid-template-columns: minmax(0, 1fr);
         justify-items: start;
         font-size: 13px;
     }
 
+    /* Too narrow for the name and the list on one line, the list goes under the name. */
     .language {
         display: inline-flex;
+        flex-wrap: wrap;
+        max-width: 100%;
         align-items: center;
         gap: 8px;
     }
@@ -609,6 +638,7 @@
     }
 
     .language select {
+        max-width: 100%;
         padding: 5px 10px;
         border: 1px solid var(--mct-line);
         border-radius: 18px;
@@ -641,9 +671,12 @@
         grid-area: 1 / 1;
     }
 
+    /* Where the row is too narrow for both buttons beside the notation, Download goes under Play. */
     .play {
         grid-area: 1 / 2;
         display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
         gap: 8px;
     }
 

@@ -1,0 +1,105 @@
+import type { Words } from "./en";
+
+// The words in Arabic, made from the English.
+export const ar: Words = {
+    sectionsLabel: "الأقسام",
+    sectionTranslate: "الترجمة",
+    sectionExplain: "الشرح",
+
+    textLabel: "النص",
+    morseLabel: "شفرة مورس",
+    textPlaceholder: "اكتب نصًا فيتحول إلى شفرة مورس",
+    morsePlaceholder: "ضع شفرة مورس هنا فتتحول إلى نص",
+    play: "تشغيل",
+    stop: "إيقاف",
+    silent: "لا يستطيع هذا المتصفح تشغيل الصوت.",
+    download: "تنزيل WAV",
+    downloadFailed: "تعذّر التنزيل. حاول مرة أخرى.",
+
+    waysLabel: "طرق إدخال شفرة مورس",
+    wayKeys: "المفاتيح",
+    wayTelegraphKey: "مفتاح التلغراف",
+    wayRecording: "ملف صوتي",
+    wayMicrophone: "الميكروفون",
+
+    keyDot: "نقطة",
+    keyDash: "شرطة",
+    keyLetterSpace: "فاصل حرف",
+    keyWordSpace: "فاصل كلمة",
+    keyBackspace: "حذف",
+    keyJamoSpace: "فاصل حرف",
+    keySyllableSpace: "فاصل مقطع",
+    keyShift: "هانغول/لاتيني",
+    keyToLatin: "إلى اللاتينية",
+    keyToKana: "إلى الكانا",
+    keyToCyrillic: "إلى السيريلية",
+    keyToArabic: "إلى العربية",
+    keyToThai: "إلى التايلاندية",
+
+    telegraphPress: "اضغط",
+    telegraphHint:
+        "يصدر الصوت ما دمت تضغط عليه: الضغطة القصيرة نقطة، والطويلة شرطة. وبعد تحديده يعمل مفتاح المسافة أيضًا.",
+    telegraphSpeed: "تجري القراءة بسرعة {wpm} كلمة في الدقيقة",
+
+    recordingChoose: "اختر ملفًا صوتيًا",
+    recordingHint: "اختر تسجيلًا لشفرة مورس، فيدخل ما فيه إلى خانة شفرة مورس.",
+    recordingReading: "جارٍ القراءة…",
+    recordingRead: "قُرئ على {frequency} هرتز، بسرعة {wpm} كلمة في الدقيقة.",
+    recordingNoTone: "لم يُعثر على نغمة شفرة مورس في هذا الملف.",
+    recordingUnreadable: "لا يستطيع هذا المتصفح قراءة هذا الملف صوتًا.",
+
+    microphoneStart: "ابدأ الاستماع",
+    microphoneStop: "أوقف الاستماع",
+    microphoneHint: "تدخل شفرة مورس المسموعة عبر الميكروفون إلى خانة شفرة مورس.",
+    microphoneStarting: "جارٍ فتح الميكروفون…",
+    microphoneListening: "جارٍ الاستماع…",
+    microphoneTone: "جارٍ الاستماع إلى نغمة {frequency} هرتز",
+    microphoneToneSpeed: "جارٍ الاستماع إلى نغمة {frequency} هرتز بسرعة {wpm} كلمة في الدقيقة",
+    microphoneUnsupported: "لا يمكن استخدام الميكروفون في هذا المتصفح أو في هذه الصفحة.",
+    microphoneRefused: "لم يُسمح باستخدام الميكروفون. يمكنك السماح به من إعدادات الموقع في المتصفح.",
+    microphoneMissing: "لم يُعثر على ميكروفون.",
+    microphoneBusy: "تعذّر فتح الميكروفون. تحقّق مما إذا كان تطبيق آخر يستخدمه.",
+
+    layoutLabel: "التخطيط",
+    layoutTextBesideMorse: "النص وشفرة مورس جنبًا إلى جنب",
+    layoutMorseBesideText: "شفرة مورس والنص جنبًا إلى جنب",
+    layoutTextOverMorse: "النص في الأعلى، وشفرة مورس في الأسفل",
+    layoutMorseOverText: "شفرة مورس في الأعلى، والنص في الأسفل",
+
+    keysLabel: "ما تحمله المفاتيح",
+    keysSignals: "نقطة وشرطة",
+    keysCharacters: "لكل حرف",
+    keysBoth: "كلاهما",
+
+    telegraphSpeedLabel: "سرعة مفتاح التلغراف",
+    telegraphAuto: "اتباع سرعة اليد",
+    telegraphFixed: "سرعة محددة",
+    telegraphWpm: "السرعة (كلمة في الدقيقة)",
+
+    listenSpeedLabel: "سرعة الاستماع",
+    listenAuto: "اتباع سرعة المرسل",
+    listenFixed: "سرعة محددة",
+    listenWpm: "السرعة (كلمة في الدقيقة)",
+
+    notationLabel: "طريقة الكتابة",
+    playbackWpm: "سرعة التشغيل (كلمة في الدقيقة)",
+
+    morseLanguageLabel: "لغة شفرة مورس",
+    languageInternational: "دولي (لاتيني)",
+    basisInternational: "المعيار الدولي ITU-R M.1677-1",
+    basisKorean: "لائحة كوريا لتشغيل المحطات اللاسلكية، الملحق 1",
+    basisJapanese: "قواعد تشغيل المحطات اللاسلكية في اليابان، الجدول الملحق 1",
+    basisChineseSimplified: "أرقام رباعية — 标准电码本 (修订本)، 人民邮电出版社، 1983",
+    basisChineseTraditional: "أرقام رباعية — 電碼新編، 1976",
+    basisRussian: "وزارة الطيران المدني في الاتحاد السوفيتي، دليل الاتصالات الجوية الدولية (1974)، الملحق 4",
+    basisArabic: "دليل وزارة الحرب الأمريكية TM 11-459 (1943)، الملحق VII",
+    basisThai: "البحرية الملكية التايلاندية، دليل إجراءات الاتصالات البحرية (2012)، 203.2",
+    basisTelegraphRegulations: "لوائح التلغراف للاتحاد الدولي للاتصالات (جنيف، 1958)، الرقم 131",
+    basisPolish: "وزارة البريد والتلغراف البولندية، أمر 12 سبتمبر 1919",
+    basisFrench: "وزارة الشؤون العسكرية البولندية، تعليمات مورس (1928)، الأبجدية الفرنسية",
+    basisTurkish:
+        "لوائح التلغراف للاتحاد الدولي للاتصالات (1958)، الرقم 131؛ وحدة تعليمية لوزارة التربية الوطنية التركية (2012)",
+    basisVietnamese: "التهجئة البرقية — المرسوم رقم 44-CP (1961) لمجلس الحكومة في فيتنام، المادة 30",
+    mixedNote:
+        "يمزج هذا النص بين كتابات لا توجد إشارة للتبديل بينها (الهانغول والكانا مثلًا)، لذا يُقرأ عند إرجاعه بلغة واحدة.",
+};

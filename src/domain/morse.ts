@@ -233,15 +233,21 @@ export function tableAtEnd(morse: string, language: MorseLanguage): MorseLanguag
     return table;
 }
 
+/** The signals of `language`'s shift from `from`, its own table or the International: to the other one. */
+export function shiftSignals(language: MorseLanguage, from: MorseLanguage): readonly Code[] | undefined {
+    const shift = language.shift;
+    if (shift === undefined) return undefined;
+    return from === language ? shift.toInternational : shift.toOwn;
+}
+
 /**
  * `morse` with `language`'s shift to the other table added after it, ready for the characters of that table: a syllable
  * ended before it, and a syllable's gap after it when the table turned to gathers syllables.
  */
 export function addShift(morse: string, language: MorseLanguage, notation: Notation): string {
-    const shift = language.shift;
-    if (shift === undefined) return morse;
     const from = tableAtEnd(morse, language);
-    const signals = from === language ? shift.toInternational : shift.toOwn;
+    const signals = shiftSignals(language, from);
+    if (signals === undefined) return morse;
     const shifted = signals.reduce(
         (added, code) => addLetter(added, code, notation),
         from.syllables ? endSyllable(morse) : morse,

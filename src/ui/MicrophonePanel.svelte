@@ -12,11 +12,10 @@
         missing: "microphoneMissing",
         busy: "microphoneBusy",
     };
-    const listening = $derived($microphone.phase === "starting" || $microphone.phase === "on");
 </script>
 
 <div class="panel">
-    {#if listening}
+    {#if $microphone.listening}
         <button type="button" class="button" onclick={() => microphone.stop()}>■ {words.t("microphoneStop")}</button>
     {:else}
         <button type="button" class="button accent" onclick={start}>

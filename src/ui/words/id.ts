@@ -1,0 +1,105 @@
+import type { Words } from "./en";
+
+// The words in Indonesian, made from the English.
+export const id: Words = {
+    sectionsLabel: "Bagian",
+    sectionTranslate: "Terjemahkan",
+    sectionExplain: "Panduan",
+
+    textLabel: "Teks",
+    morseLabel: "Kode Morse",
+    textPlaceholder: "Ketik teks, dan teks itu berubah menjadi kode Morse",
+    morsePlaceholder: "Masukkan kode Morse di sini, dan kode itu berubah menjadi teks",
+    play: "Putar",
+    stop: "Berhenti",
+    silent: "Browser ini tidak dapat memutar suara.",
+    download: "Unduh WAV",
+    downloadFailed: "Tidak dapat mengunduh. Coba lagi.",
+
+    waysLabel: "Cara memasukkan kode Morse",
+    wayKeys: "Tombol",
+    wayTelegraphKey: "Kunci telegraf",
+    wayRecording: "File audio",
+    wayMicrophone: "Mikrofon",
+
+    keyDot: "Titik",
+    keyDash: "Garis",
+    keyLetterSpace: "Spasi huruf",
+    keyWordSpace: "Spasi kata",
+    keyBackspace: "Hapus",
+    keyJamoSpace: "Spasi huruf",
+    keySyllableSpace: "Spasi suku kata",
+    keyShift: "Hangul/Latin",
+    keyToLatin: "Ke Latin",
+    keyToKana: "Ke kana",
+    keyToCyrillic: "Ke Sirilik",
+    keyToArabic: "Ke Arab",
+    keyToThai: "Ke Thai",
+
+    telegraphPress: "Tekan",
+    telegraphHint:
+        "Berbunyi selama ditekan: tekan sebentar untuk titik, tekan lama untuk garis. Setelah kunci ini dipilih, tombol spasi juga bisa dipakai.",
+    telegraphSpeed: "Membaca pada {wpm} kata per menit",
+
+    recordingChoose: "Pilih file audio",
+    recordingHint: "Pilih rekaman kode Morse, dan isinya masuk ke kotak kode Morse.",
+    recordingReading: "Membaca…",
+    recordingRead: "Terbaca pada {frequency} Hz, {wpm} kata per menit.",
+    recordingNoTone: "Tidak ada nada kode Morse yang ditemukan dalam file ini.",
+    recordingUnreadable: "Browser ini tidak dapat membaca file ini sebagai suara.",
+
+    microphoneStart: "Mulai mendengarkan",
+    microphoneStop: "Berhenti mendengarkan",
+    microphoneHint: "Kode Morse yang terdengar lewat mikrofon masuk ke kotak kode Morse.",
+    microphoneStarting: "Membuka mikrofon…",
+    microphoneListening: "Mendengarkan…",
+    microphoneTone: "Mendengarkan nada {frequency} Hz",
+    microphoneToneSpeed: "Mendengarkan nada {frequency} Hz pada {wpm} kata per menit",
+    microphoneUnsupported: "Mikrofon tidak dapat digunakan di browser ini atau di halaman ini.",
+    microphoneRefused: "Mikrofon tidak diizinkan. Anda dapat mengizinkannya di pengaturan situs browser.",
+    microphoneMissing: "Mikrofon tidak ditemukan.",
+    microphoneBusy: "Mikrofon tidak dapat dibuka. Periksa apakah ada aplikasi lain yang sedang memakainya.",
+
+    layoutLabel: "Tata letak",
+    layoutTextBesideMorse: "Teks dan kode Morse berdampingan",
+    layoutMorseBesideText: "Kode Morse dan teks berdampingan",
+    layoutTextOverMorse: "Teks di atas, kode Morse di bawah",
+    layoutMorseOverText: "Kode Morse di atas, teks di bawah",
+
+    keysLabel: "Isi tombol",
+    keysSignals: "Titik dan garis",
+    keysCharacters: "Per karakter",
+    keysBoth: "Keduanya",
+
+    telegraphSpeedLabel: "Kecepatan kunci telegraf",
+    telegraphAuto: "Ikuti tangan",
+    telegraphFixed: "Kecepatan tetap",
+    telegraphWpm: "Kecepatan (kata per menit)",
+
+    listenSpeedLabel: "Kecepatan mendengarkan",
+    listenAuto: "Ikuti pengirim",
+    listenFixed: "Kecepatan tetap",
+    listenWpm: "Kecepatan (kata per menit)",
+
+    notationLabel: "Notasi",
+    playbackWpm: "Kecepatan putar (kata per menit)",
+
+    morseLanguageLabel: "Bahasa kode Morse",
+    languageInternational: "Internasional (Latin)",
+    basisInternational: "Standar internasional ITU-R M.1677-1",
+    basisKorean: "Peraturan pengoperasian stasiun radio Korea, Lampiran 1",
+    basisJapanese: "Peraturan Pengoperasian Stasiun Radio Jepang, Tabel Lampiran 1",
+    basisChineseSimplified: "Nomor empat angka — 标准电码本 (修订本), 人民邮电出版社, 1983",
+    basisChineseTraditional: "Nomor empat angka — 電碼新編, 1976",
+    basisRussian:
+        "Kementerian Penerbangan Sipil Uni Soviet, pedoman telekomunikasi penerbangan internasional (1974), Lampiran 4",
+    basisArabic: "Manual Departemen Perang AS TM 11-459 (1943), Lampiran VII",
+    basisThai: "Angkatan Laut Kerajaan Thailand, buku pedoman prosedur komunikasi angkatan laut (2012), 203.2",
+    basisTelegraphRegulations: "Peraturan Telegraf ITU (Jenewa, 1958), no. 131",
+    basisPolish: "Kementerian Pos dan Telegraf Polandia, perintah 12 September 1919",
+    basisFrench: "Kementerian Urusan Militer Polandia, instruksi tentang Morse (1928), alfabet Prancis",
+    basisTurkish: "Peraturan Telegraf ITU (1958), no. 131; modul Kementerian Pendidikan Nasional Türkiye (2012)",
+    basisVietnamese: "Ejaan telegraf — Dekret No. 44-CP (1961) Dewan Pemerintah Vietnam, Pasal 30",
+    mixedNote:
+        "Teks ini mencampur aksara yang tidak punya sinyal untuk beralih di antaranya (misalnya Hangul dan kana), jadi dibaca kembali dalam satu bahasa.",
+};

@@ -1,6 +1,6 @@
 // Playing the Morse box as sound, and stopping it; and saving the same sound as a file.
 
-import { dotLength, drawTones, timeline, WAVE_NAME, WAVE_RATE, WAVE_TYPE, waveFile } from "$domain";
+import { dotLength, drawTones, timeline, WAVE_RATE } from "$domain";
 import type { Downloads, Playing, Sound } from "./ports";
 import { Store } from "./store";
 
@@ -60,15 +60,11 @@ export class PlayerModel {
         return "playing";
     }
 
-    /** Saves `morse` at `wpm` words a minute as a WAVE file — the sound play makes. Call it inside the press. */
+    /** Saves `morse` at `wpm` words a minute as a sound file — the sound play makes. Call it inside the press. */
     download(morse: string, wpm: number): DownloadResult {
         const line = timeline(morse, dotLength(wpm));
         if (line.tones.length === 0) return "nothing";
-        const saved = this.#downloads.save(
-            waveFile(drawTones(line, TONE_FREQUENCY, WAVE_RATE), WAVE_RATE),
-            WAVE_NAME,
-            WAVE_TYPE,
-        );
+        const saved = this.#downloads.saveSound(drawTones(line, TONE_FREQUENCY, WAVE_RATE), WAVE_RATE);
         this.#store.set({ ...this.#store.view, silent: false, unsaved: !saved });
         return saved ? "saved" : "unsaved";
     }

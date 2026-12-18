@@ -38,6 +38,8 @@ export const LAYOUT_SHAPES: Readonly<Record<Layout, { readonly stacked: boolean;
 export const KEY_PADS: readonly KeyPad[] = ["signals", "characters", "both"];
 export const NOTATION_IDS: readonly NotationId[] = Object.keys(NOTATIONS) as NotationId[];
 export const KEY_SPEEDS: readonly KeySpeedChoice[] = ["auto", "fixed"];
+/** Whether reading this way takes a speed set by hand — and so shows its slider. */
+export const setsSpeed = (choice: KeySpeedChoice): boolean => choice === "fixed";
 /** The speeds offered, in words a minute. */
 export const WPM_RANGE = { least: 5, most: 40 } as const;
 

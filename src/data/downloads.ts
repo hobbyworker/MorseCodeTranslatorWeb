@@ -1,5 +1,7 @@
 // A file saved with the browser's download: an address made for its bytes, a link to it pressed, the address let go once
-// the download has started.
+// the download has started. The sound is saved as a WAVE file (wave-file.ts).
+
+import { WAVE_NAME, WAVE_TYPE, waveFile } from "./wave-file";
 
 /** The parts of the page a download uses. */
 export interface DownloadPage {
@@ -32,6 +34,11 @@ export class BrowserDownloads {
         this.#page = page;
         this.#urls = urls;
         this.#timers = timers;
+    }
+
+    /** Saves `samples`, `rate` a second, as a WAVE file. Call it inside the press. Says whether the browser took it. */
+    saveSound(samples: Int16Array, rate: number): boolean {
+        return this.save(waveFile(samples, rate), WAVE_NAME, WAVE_TYPE);
     }
 
     /** Saves `bytes` as a file named `name` of `type`. Call it inside the press. Says whether the browser took it. */

@@ -93,9 +93,9 @@ die gewählten Audiodateien und was das Mikrofon hört, werden nie irgendwohin g
 
 <p align="center"><img src="../.github/guide.png" width="720" alt="Der Tab Guide, geöffnet bei Japanisch: links die Liste der Sprachen, jede mit ihrer Quelle darunter; rechts, woran sich die Tabelle hält – Anhangstabelle 1 der japanischen Betriebsregeln für Funkstellen – und die Tafel der Kana, jedes mit seinem Signal und dem internationalen Buchstaben, der dasselbe Signal hat"></p>
 
-Die Oberfläche des Tools und seine Erläuterungen gibt es vorerst auf Englisch und Koreanisch; sie richten sich nach der
-Sprache der Seite, in der sie stehen. Bei anderen Sprachen erscheint Englisch. Seine Farben folgen der Hell- oder
-Dunkel-Einstellung des Geräts – oder der Einstellung der Seite, wenn die Seite sie weitergibt.
+Die Oberfläche des Tools und seine Erläuterungen gibt es in 22 Sprachen; sie richten sich nach der Sprache der Seite, in
+der sie stehen. Bei anderen Sprachen erscheint Englisch. Seine Farben folgen der Hell- oder Dunkel-Einstellung des
+Geräts – oder der Einstellung der Seite, wenn die Seite sie weitergibt.
 
 Der Quellcode in diesem Repository steht unter der MIT-Lizenz. Die Nummern der beiden chinesischen Codebücher in
 `src/data/codebook-tables.ts` sind Daten aus der Unicode Han Database (Unicode License v3) und den Zuordnungstabellen
@@ -599,9 +599,9 @@ Das Element hat keine eigenen Attribute.
   Nur wenn kein Element eine Sprache angibt, wird die Sprache des Browsers verwendet. Die Sprachen sind `en` `ko` `ja`
   `zh-hans` `zh-hant` `id` `es` (Spanien) `es-419` (Lateinamerika) `fr` `pt` (Portugal) `pt-br` (Brasilien) `vi` `de`
   `it` `pl` `ru` `th` `ar` `nl` `sv` `tr` `hi`; Tags wie `zh-TW` oder `pt-BR` werden zugeordnet. Oberfläche und
-  Erläuterungen gibt es vorerst auf Englisch und Koreanisch und in den anderen Sprachen auf Englisch, aber die Sprache
-  der Seite bestimmt trotzdem die anfängliche Morsecode-Sprache. Im Arabischen ist das Tool von rechts nach links
-  angeordnet, wobei Morsecode von links nach rechts bleibt.
+  Erläuterungen gibt es in jeder dieser Sprachen, und die Sprache der Seite bestimmt auch die anfängliche
+  Morsecode-Sprache. Im Arabischen ist das Tool von rechts nach links angeordnet, wobei Morsecode von links nach rechts
+  bleibt.
 - Hell oder dunkel ergibt sich aus der CSS-Eigenschaft `color-scheme`, standardmäßig aus der Einstellung des Geräts.
   Soll das Element dem Dunkelmodus der Seite folgen, braucht es einen eigenen Wert:
   `morse-code-translator { color-scheme: inherit; }` übernimmt den der Seite, oder
@@ -610,9 +610,29 @@ Das Element hat keine eigenen Attribute.
 - Nichts wird gespeichert: kein `localStorage`, keine Cookies, nichts in der Adresse der Seite. Was getippt wird, die
   gewählten Audiodateien und was das Mikrofon hört, bleiben in der Seite, bis sie geschlossen wird, und die Optionen
   kehren zu ihren Anfangswerten zurück.
-- Das Element sendet keine Events.
+- Was Besucher tun, wird als Event `morse-code-translator` gesendet, das aufsteigt (bubbling) und composed ist. Sein
+  `detail` enthält Arten, Sprachen, Geschwindigkeiten und Ergebnisse, nie den geschriebenen Text oder Morsecode, einen
+  Ton, den Namen oder Inhalt einer Datei oder das, was das Mikrofon hört. Tippen, Morsen und die Geschwindigkeitsregler
+  werden gesendet, sobald sie 1,5 Sekunden ruhen:
 
-`TAG`, `LOCALES`, `isRightToLeft` und der Typ `Locale` werden exportiert.
+  | `detail.type` | Gesendet                                                                                                                                                     | Weitere Felder                                                                                                                                                                                         |
+  | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `translate`   | Das Textfeld oder das Morsecode-Feld wurde von Hand beschrieben. Ein leeres Feld und dieselbe Eingabe noch einmal in derselben Sprache werden nicht gesendet | `direction` (`encode`, `decode`), `language`, `result` (`ok` oder `unknown`, wenn etwas keine Entsprechung hatte)                                                                                      |
+  | `language`    | Die Morsecode-Sprache hat sich geändert                                                                                                                      | `language`, `how` (`manual` oder `automatic`, wenn sie dem Text gefolgt ist)                                                                                                                           |
+  | `play`        | Play wurde gedrückt, und es gab etwas abzuspielen                                                                                                            | `wpm`, `result` (`playing` oder `silent`, wenn der Browser keinen Ton hat)                                                                                                                             |
+  | `download`    | Die WAV-Datei wurde heruntergeladen                                                                                                                          | `wpm`, `result` (`saved`, `failed`), `format` (`wav`)                                                                                                                                                  |
+  | `input`       | Morsecode wurde über die Tasten oder die Morsetaste eingegeben                                                                                               | `way` (`keys`, `telegraph_key`), `language` und bei der Morsetaste `wpm`, wie gelesen                                                                                                                  |
+  | `recording`   | Eine Audiodatei wurde gelesen                                                                                                                                | `result` (`read`, `no_tone`, `unreadable`), `wpm`, wenn gelesen, `format` (`wav`, `mp3`, `m4a`, `ogg`, `webm`, `flac`, `other`)                                                                        |
+  | `microphone`  | Das Mikrofon wurde gestartet oder gestoppt                                                                                                                   | `action` (`start`, `stop`); beim Start `result` (`listening`, `refused`, `missing`, `busy`, `unsupported`), beim Stopp `wpm` (`null`, wenn nichts gehört wurde)                                        |
+  | `setting`     | Eine Option wurde gewählt oder eine Geschwindigkeit eingestellt                                                                                              | `setting` (`layout`, `keys`, `notation`, `key_speed`, `listen_speed`) mit `value`, der ID der Wahl in Snake Case wie `text_over_morse`; oder `setting` (`play_wpm`, `key_wpm`, `listen_wpm`) mit `wpm` |
+  | `tab`         | Ein Tab wurde gewählt                                                                                                                                        | `tab` (`translate`, `explain`, `keys`, `telegraph_key`, `recording`, `microphone`)                                                                                                                     |
+  | `explain`     | Die Seite einer Sprache in den Erläuterungen wurde gewählt                                                                                                   | `language`, `from` (`list` oder `basis` für die Zeile unter der Morsecode-Sprache)                                                                                                                     |
+
+  `language` ist `international` oder der Code der Sprache: `ko` `ja` `zh-hans` `zh-hant` `ru` `ar` `th` `es` `fr` `pt`
+  `de` `pl` `nl` `sv` `tr` `vi`.
+
+`TAG`, `EVENT`, `LOCALES`, `isRightToLeft` und die Typen `Locale`, `LanguageTag` und `TranslatorEvent` werden
+exportiert.
 
 Ein eigener Build kann dem Tool zwei Teile hinzufügen. `buttonRowItem()` liefert eine Svelte-Komponente, die am Ende
 der Reihe der Wege zur Eingabe von Morsecode gezeichnet wird, und `footer()` eine, die ganz unten gezeichnet wird;
@@ -661,9 +681,9 @@ Schlüssel wie die englischen; das stellt die Typprüfung sicher.
   unterscheiden kann: TTT bei 40 Wörtern pro Minute ist S bei 13⅓, und TTTTT bei 15 ist die Ziffer 5 bei 5. Eine
   Datei, deren Signale alle gleich lang sind, wird mit der Geschwindigkeit gelesen, die näher an 20 Wörtern pro Minute
   liegt – das Feld korrigieren, wenn falsch geraten wurde.
-- Das Mikrofon hört jeweils einen Ton, und Rauschen, andere Töne und eine unruhige Hand führen zu Fehllesungen. Es
-  wurde in Chrome mit Aufnahmen ausprobiert, die als Mikrofon eingespeist wurden, noch nicht mit einem echten Mikrofon
-  oder einem Funkgerät.
+- Das Mikrofon hört jeweils einen Ton, und Rauschen, andere Töne und eine unruhige Hand führen zu Fehllesungen. Es wurde
+  mit einem echten Mikrofon ausprobiert, und in Chrome und Safari mit Aufnahmen, die als Mikrofon eingespeist wurden;
+  noch nicht mit einem Funkgerät.
 - Beim Zurücklesen kommt Morsecode in Großbuchstaben heraus, in einer Sprache. Zwei Schriften ohne Umschaltsignal
   dazwischen (etwa Hangul und Kana) werden in einer zurückgelesen, und das Tool sagt das.
 - Vietnamesisch wird in seiner telegrafischen Schreibweise zurückgelesen (VIEETJ), nicht mit seinen diakritischen
